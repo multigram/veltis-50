@@ -423,12 +423,12 @@
       <div class="hud-card" id="hudVbusCard">
         <div class="hud-label">DC Bus Voltage</div>
         <div class="hud-val mono" id="hudVbus">24.00 V</div>
-        <div class="hud-sub mono">Op: 10.5 – 25.2 V · OVP 28 V</div>
+        <div class="hud-sub mono">10.5–25.2V · OVP 28V</div>
       </div>
       <div class="hud-card" id="hudIqCard">
         <div class="hud-label">Phase I_q / I_ref</div>
         <div class="hud-val mono" id="hudIq">0.00 A</div>
-        <div class="hud-sub mono" id="hudIqRef">ref: 0.00 A · vel: 0.0 rad/s</div>
+        <div class="hud-sub mono" id="hudIqRef">ref 0.00A · 0.0 rad/s</div>
       </div>
       <div class="hud-card" id="hudObsCard">
         <div class="hud-label">Shadow Obs Err</div>
@@ -1381,7 +1381,7 @@ with serial.Serial("COM5", 921600, timeout=0.2) as ser:
         document.getElementById("hudEst").textContent = `est: ${app.est} · ${app.canMode}`;
         document.getElementById("hudVbus").textContent = `${app.vbus.toFixed(2)} V`;
         document.getElementById("hudIq").textContent = `${app.iq.toFixed(2)} A`;
-        document.getElementById("hudIqRef").textContent = `ref: ${app.iqRef.toFixed(2)} A · vel: ${app.vel.toFixed(1)} rad/s`;
+        document.getElementById("hudIqRef").textContent = `ref ${app.iqRef.toFixed(2)}A · ${app.vel.toFixed(1)} rad/s`;
         document.getElementById("hudErr").textContent = `${app.errDeg >= 0 ? "+" : ""}${app.errDeg.toFixed(2)}°`;
         document.getElementById("hudEnc").textContent = `MT6701: ${app.enc} · ${app.pos.toFixed(2)} rad`;
         document.getElementById("hudTemp").textContent = `${app.temp} °C`;
@@ -1571,8 +1571,8 @@ with serial.Serial("COM5", 921600, timeout=0.2) as ser:
         applyChannelPreset("shadow");
       });
       document.getElementById("btnDemoFault").addEventListener("click", () => {
-        app.fault = 0x01; app.state = "fault"; sim.vbus = 31.4;
-        logLine("FAULT LATCHED: 0x01 OVP (Vbus=31.4V > 30.0V) — PWM disabled!", "err");
+        app.fault = 0x01; app.state = "fault"; sim.vbus = 29.4;
+        logLine("FAULT LATCHED: 0x01 OVP (Vbus=29.4V > 28.0V) — PWM disabled!", "err");
         updateHud();
       });
 

@@ -1,14 +1,14 @@
 # Veltis 50 — Rev1.3 Pre-Production Host Protocol & Control Spec
 
-> **Status: Pre-Production Draft (Rev1.3 — Engineering Fabrication in Progress)** — Register map and electrical limits reflect frozen Rev1.3 PCB (`SHA256=3ae7ae40`) and firmware targets; physical bench oscilloscope & IR thermal closure will be published prior to Crowd Supply campaign submission.
+> **Status: Pre-Production Draft (Rev1.3 — Engineering Fabrication in Progress)** — Register map and electrical limits reflect frozen Rev1.3 PCB (`SHA256=3ae7ae40`) and firmware targets (bit-exact with `workbench/index.html` and `bsp_uart_cli_vofa.cpp`); physical bench oscilloscope & IR thermal closure will be published prior to Crowd Supply campaign submission.
 > Target hardware: **Veltis 50 (Rev1.3)** — Solid Ø50.0 mm circular 4-layer BLDC/PMSM Field-Oriented Control (FOC) actuator driver matching 5010/50xx brushless motor diameter 1:1 (STM32G431CBT6 @ 170 MHz with hardware CORDIC & FMAC, 20 kHz SVPWM, bottom center-mounted MT6701 14-bit magnetic encoder, 5 Mbps CAN-FD + 921600 bps UART).
 > Open-source release: WebSerial Workbench, protocol docs, and Python host examples live now under **MIT** at `https://github.com/multigram/veltis-50`. KiCad schematics & 4-layer PCB files are planned for release under **CERN-OHL-S v2** (and STM32G4 firmware under **MIT**) concurrently with Crowd Supply pre-launch.
 
 ## 1. Frozen Rev1.3 Hardware & Firmware Targets
-- **Form Factor & Mounting**: Solid Ø50.00 mm × 1.60 mm 4-layer FR-4 PCB (`JLC04161H-7628`, 1 oz outer / 0.5 oz inner, 123 populated parts = 121 top SMT + 2 bottom encoder components, 363 vias, 0.30 mm min drill). Outer mounting pattern: **3× M2.5 @ Ø40.0 mm** (`120°` spacing, `H1–H3`) mating to 5010 motors via standoffs / bench mount (note: internal Ø16/19 mm area carries MCU & sense passives; adapter standoffs bridge to 5010 stator bolt circle).
+- **Form Factor & Mounting**: Solid Ø50.00 mm × 1.60 mm 4-layer FR-4 PCB (`JLC04161H-7628`, 1 oz outer / 0.5 oz inner, ~18 g bare estimate, ~7.5 mm max component height, 123 populated parts = 121 top SMT + 2 bottom encoder components, 363 vias, 0.30 mm min drill). Outer mounting pattern: **3× M2.5 @ Ø40.0 mm** (`120°` spacing, `H1–H3`) mating to 5010 motors via standoffs / included adapter ring (internal Ø16/19 mm area houses MCU & sense passives).
 - **Power Connections**: 5× bare `4.0 × 4.0 mm` B.Cu south-edge solder pads (`+24V TP10`, `PGND TP11`, `PH_U TP1`, `PH_V TP2`, `PH_W TP3`, rated up to 16 AWG silicone leads; external 220–470 µF / 50 V XT30 pigtail capacitor recommended ≤30 mm from pads).
-- **Bus Voltage**: 12–24 V DC nominal (3S–6S LiPo, **10.5–25.2 V operating**; `SMBJ28A` 28 V standoff / 45.4 V max clamp TVS; **28.0 V** firmware OVP regen-braking threshold); 6× **60 V / 5.1 mΩ typ (6.1 mΩ max) onsemi `NTMFS5C670NLT1G`** MOSFETs + **65 V `TI LMR51610XDBVR`** auxiliary Buck (`19.6 V` surge headroom above `SMBJ28A` ceiling).
-- **Phase Current Target**: **5.0 A RMS** bare still air @ 25°C (**4.0 A RMS** @ 45°C derated) / **12 A RMS** cooled or intermittent / **20 A peak** (`<2 s`, firmware `I²t` protected); 3× `10 mΩ 1 W 1206` Kelvin shunts (`R26/R27/R28`, `6.667×` differential gain, `66.67 mV/A`, **±22.5 A** full-scale range — covers full 20 A peak without clipping; default firmware current limit `i_max_a = 15.0 A`).
+- **Bus Voltage**: 12–24 V DC nominal (3S–6S LiPo, **10.5–25.2 V operating**; `SMBJ28A` 28 V standoff / 45.4 V max clamp TVS; **28.0 V** firmware OVP regen-braking latch); 6× **60 V / 5.1 mΩ typ (6.1 mΩ max) onsemi `NTMFS5C670NLT1G`** MOSFETs + **TI `LMR51610XDBVR`** Buck (**65 V recommended op max / 70 V abs max**, 19.6 V operating headroom above `SMBJ28A` ceiling).
+- **Phase Current Target**: **5.0 A RMS** bare still air @ 25°C (**4.0 A RMS** @ 45°C derated) / **12 A RMS** cooled or intermittent / **20 A peak** (`<2 s`, firmware `I²t` protected); 3× `10 mΩ 1 W 1206` Kelvin shunts (`R26/R27/R28`, `6.667×` differential gain, `66.67 mV/A`, **±22.5 A** full-scale range — covers full 20 A peak without clipping; default firmware current limit `imax = 15.0 A`).
 - **PWM / Control Loop**: `20 kHz` center-aligned SVPWM (`Ts = 50 µs`), `≥400 ns` (`500 ns` default) MCU `TIM1` software deadtime layered over `200 ns` gate-driver hardware interlock (`JSM6288Q1` / pin-compatible `FD6288Q`, `≤95%` max duty cycle), STM32G4 internal OPAMP1/2/3 + comparator OCP (`<50 ns` comparator propagation, excluding RC filter and driver turn-off).
 - **Encoder**: Bottom center `(0, 0)` `MT6701CT-ACD-R` 14-bit magnetic encoder (SSI/SPI `CPOL=0, CPHA=1`, `0.022°` resolution, `0.5–2.0 mm` air gap, `1.0–1.3 mm` nominal) paired with `Ø6×2.5 mm` diametric N35H/N52 magnet + 128-point eccentricity LUT calibration.
 - **CAN-FD & Host**: `SIT1044T/3` 5 Mbps CAN-FD transceiver + `8.000 MHz ±10 ppm` HSE crystal (`Y1`) + dual `GH1.25-4P` DroneCAN daisy-chain headers (`J2/J3`: `1=CAN_5V_PASS isolated, 2=CANH, 3=CANL, 4=GND`) + solder-bridge `JP1` 120.8 Ω split termination + `921600 bps` 3.3 V UART (`J5`) + 4-pin SWD (`J4`).
@@ -33,30 +33,38 @@ Special 8-byte management payloads on `0x100 + node_id`:
 - Zero mechanical position: `FF FF FF FF FF FF FF FE`
 - Clear latched faults: `FF FF FF FF FF FF FF FB`
 
-### Feedback Frame (`StdID = 0x200 + node_id`, 8 bytes, big-endian)
-| Byte / Bits | Field | Range | Notes |
+### Telemetry Feedback Frame (`StdID = 0x200 + node_id`, 16-byte CAN-FD frame, big-endian)
+| Bytes | Field | Range / Scale | Notes |
 | --- | --- | --- | --- |
-| Byte 0 | `node_id` (low 4 bits) + `fault_flag` (high 4 bits) | `0..15` | Non-zero fault flag = latched fault |
-| `[55:40]` (16-bit) | `pos_rad` | `-12.5` to `+12.5 rad` | MT6701 + 128-pt LUT calibrated |
-| `[39:28]` (12-bit) | `vel_rads` | `-45.0` to `+45.0 rad/s` | Filtered mechanical velocity |
-| `[27:16]` (12-bit) | `iq_a` | `-22.5` to `+22.5 A` | Measured q-axis current (full 20 A peak headroom) |
-| `[15:8]` (8-bit) | `vbus_0p2v` | `0.0` to `51.0 V` | `V = raw * 0.2` |
-| `[7:0]` (8-bit) | `temp_c` | `-40` to `+215 °C` | `T = raw - 40` (MOSFET island NTC `RT1`) |
+| Byte 0 | `node_id` (low 4 bits) + `fsm_state` (high 4 bits) | `0..15` | `0=IDLE, 1=VF, 2=TORQUE, 3=VEL, 4=MIT, 5=FAULT` |
+| Bytes 1–2 | `pos_rad` (`uint16`) | `-12.5` to `+12.5 rad` | MT6701 + 128-pt LUT calibrated |
+| Bytes 3–4 (top 12b) | `vel_rads` (`uint12`) | `-45.0` to `+45.0 rad/s` | Filtered mechanical velocity |
+| Bytes 4–5 (low 12b) | `iq_a` (`uint12`) | `-22.5` to `+22.5 A` | Measured q-axis current (full 20 A peak headroom) |
+| Byte 6 | `vbus_0p2v` (`uint8`) | `0.0` to `51.0 V` | `V = raw * 0.2` |
+| Byte 7 | `temp_c` (`uint8`) | `-40` to `+215 °C` | `T = raw - 40` (MOSFET island NTC `RT1`) |
+| Bytes 8–9 | `id_a_q10` (`int16`) | `0.01 A / LSB` | Measured d-axis current |
+| Bytes 10–11 | `obs_err_deg_q10` (`int16`) | `0.01 deg / LSB` | Shadow observer vs encoder angle error |
+| Byte 12 | `i2t_pct` (`uint8`) | `0..100 %` | Thermal `I²t` peak accumulator |
+| Byte 13 | `fault_mask` (`uint8`) | Bitmask (Section 5) | Non-zero = latched fault |
+| Bytes 14–15 | `reserved` (`uint16`) | `0x0000` | Future diagnostic CRC/flags |
 
-## 3. UART ASCII CLI (`921600 bps, 8N1, LF terminated`)
+## 3. UART ASCII CLI (`921600 bps, 8N1, LF terminated` — Bit-Exact with Workbench)
 Connect any standard 3.3 V USB-UART adapter to `J5` (`TX/RX/GND`) or open `https://aihwlab.com/workbench/` in Chrome/Edge.
 
 - `s` — **Immediate Emergency Stop** (disables TIM1 PWM outputs, enters `IDLE`)
 - `status` — Prints `FSM`, `EST`, `Vbus`, `Iq`, `Id`, `Theta_enc`, `Vel`, `Temp`, `I2t%`, `FaultMask`
 - `mode <idle|vf|torque|vel|mit>` — Switches FOC control mode
-- `est <sens|shadow_lbg|shadow_flux|lbg|flux>` — Selects angle estimator (MT6701 sensored vs shadow/sensorless Luenberger/Flux observers)
+- `est <sens|shadow_lbg|shadow_flux|lbg|flux>` — Selects angle estimator (MT6701 sensored vs shadow/sensorless Luenberger/Ortega Flux observers)
 - `set iq <amps>` — Sets q-axis torque current target in `torque` mode
 - `set vel <rad_s>` — Sets velocity target in `vel` mode
 - `set vf <volts> <hz>` — Open-loop V/f spin verification
-- `cal zero` — Sets mechanical zero offset
-- `cal motor` — Runs 4-step automated bring-up: `Rs/Ls` -> pole-pair & direction -> encoder zero -> 128-pt eccentricity LUT
-- `cfg get` / `cfg set <key> <val>` / `cfg save` — Reads/writes flash parameters (`kp_i`, `ki_i`, `kp_v`, `ki_v`, `i_max_a`, `vbus_ovp`, `node_id`)
-- `vofa on` / `vofa off` — Starts/stops `JustFloat` 8-channel binary oscilloscope streaming (`500–2000 Hz`)
+- `zero` — Sets mechanical zero position offset
+- `cal <offset|rl|enc|flux>` — Runs individual 4-step bring-up stages: ADC current offset (`offset`), stator `Rs/Ls` (`rl`), pole-pair + 128-pt MT6701 eccentricity LUT (`enc`), and flux linkage (`flux`)
+- `set ibw <hz>` / `set imax <amps>` / `set velpid <kp> <ki>` — Tunes current-loop bandwidth, current limit (`15.0 A` default), and velocity PI gains
+- `set obsbw <hz>` / `set pllbw <hz>` / `set gamma <val>` — Tunes Luenberger & Ortega flux observers
+- `set gear <ratio>` / `set id <1..15>` / `set can <fd5m|can1m>` — Configures gear ratio, CAN node ID, and CAN-FD vs classic 1 Mbps mode
+- `save` — Commits calibrated parameters & 128-pt LUT to STM32 Flash Page 63 (requires `IDLE`)
+- `vofa on <hz>` / `vofa off` — Starts/stops `JustFloat` 8-channel binary oscilloscope streaming (`500–2000 Hz`, e.g., `vofa on 500`)
 - `clear` — Clears latched faults after root cause is resolved
 
 ## 4. `JustFloat` Binary Oscilloscope Packet (36 bytes/frame)
@@ -66,15 +74,15 @@ Little-endian `float32[8]` followed by 4-byte tail `00 00 80 7F`:
 3. `ch2`: `id` (A)
 4. `ch3`: `theta_enc` (rad)
 5. `ch4`: `theta_obs` (rad)
-6. `ch5`: `obs_err` (deg)
-7. `ch6`: `vel` (rad/s)
+6. `ch5`: `obs_err_deg` (deg)
+7. `ch6`: `mech_vel` (rad/s)
 8. `ch7`: `vbus` (V)
 
-## 5. Fault Bitmask (`fault_mask`)
-- `0x01` `OCP_HW` (STM32G4 internal comparator `TIM1_BKIN` hardware trip)
-- `0x02` `OVP` (Bus voltage `> 28.0 V` regen threshold)
-- `0x04` `UVP` (Bus voltage `< 10.5 V`)
-- `0x08` `I2T_LIMIT` (Thermal `I²t` peak burst `> 2 s` protection)
+## 5. Fault Bitmask (`fault_mask` — Bit-Exact with Workbench & Firmware)
+- `0x01` `OVP` (Bus voltage `> 28.0 V` regen over-voltage latch)
+- `0x02` `UVP` (Bus voltage `< 10.5 V` under-voltage latch)
+- `0x04` `OCP` (STM32G4 internal comparator `TIM1_BKIN` hardware over-current trip)
+- `0x08` `I2T` (Thermal `I²t` peak burst `> 2 s` protection)
 - `0x10` `OVERTEMP` (Board NTC `RT1` over-temperature, 80°C derate / 95°C trip)
 - `0x20` `ENC_ERR` (MT6701 CRC/magnet air-gap fault)
 - `0x40` `WATCHDOG` (CAN-FD host timeout)
@@ -106,7 +114,7 @@ bus.send(can.Message(arbitration_id=0x100 + node_id, data=b"\xff"*7 + b"\xfc", i
 for i in range(200):
     payload = pack_mit(p=1.57, v=0.0, kp=8.0, kd=0.25, t=0.0)
     bus.send(can.Message(arbitration_id=0x100 + node_id, data=payload, is_extended_id=False, is_fd=True, bitrate_switch=True))
-    rsp = bus.recv(timeout=0.02)
+    rsp = bus.recv(timeout=0.02)  # 16-byte CAN-FD telemetry on 0x200 + node_id
     time.sleep(0.01)
 bus.send(can.Message(arbitration_id=0x100 + node_id, data=b"\xff"*7 + b"\xfd", is_extended_id=False, is_fd=True, bitrate_switch=True))
 ```
@@ -116,7 +124,7 @@ bus.send(can.Message(arbitration_id=0x100 + node_id, data=b"\xff"*7 + b"\xfd", i
 import serial, time
 
 with serial.Serial("COM5", 921600, timeout=0.2) as ser:
-    for cmd in ["status", "mode vel", "set vel 12.0"]:
+    for cmd in ["status", "est shadow_flux", "mode vel", "set vel 25.0"]:
         ser.write((cmd + "\n").encode())
         time.sleep(0.05)
         print(ser.read_all().decode(errors="ignore"))
