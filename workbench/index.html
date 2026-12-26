@@ -611,8 +611,8 @@
               <input id="inGear" type="number" step="0.5" value="1.0" />
             </div>
             <div class="field">
-              <label for="inNodeId">CAN Node ID (1–127)</label>
-              <input id="inNodeId" type="number" min="1" max="127" step="1" value="1" />
+              <label for="inNodeId">CAN Node ID (1–15)</label>
+              <input id="inNodeId" type="number" min="1" max="15" step="1" value="1" />
             </div>
             <div class="field">
               <label for="inCanMode">CAN Bus Mode</label>
@@ -914,15 +914,15 @@ with serial.Serial("COM5", 921600, timeout=0.2) as ser:
             if (sub === "iq") { this.iqRef = Number(parts[2]) || 0; logLine(`OK iq_ref=${this.iqRef.toFixed(2)}A`, "sys"); }
             else if (sub === "vel") { this.velTarget = Number(parts[2]) || 0; logLine(`OK vel=${this.velTarget.toFixed(1)} rad/s`, "sys"); }
             else if (sub === "vf") { this.vfAmp = Number(parts[2]) || 1.5; this.vfHz = Number(parts[3]) || 15; logLine(`OK vf=${this.vfAmp}V ${this.vfHz}Hz`, "sys"); }
-            else if (sub === "id") { app.params.id = Number(parts[2]) || 1; logLine(`OK node_id=${app.params.id}`, "sys"); }
+            else if (sub === "id") { app.params.id = Math.min(15, Math.max(1, Math.round(Number(parts[2]) || 1))); logLine(`OK node_id=${app.params.id}`, "sys"); }
             else if (sub === "gear") { app.params.gr = Number(parts[2]) || 1; logLine(`OK gear=${app.params.gr}`, "sys"); }
-            else if (sub === "can") { app.canMode = parts[2] === "classic" ? "CLASSIC_1M" : "FD_5M"; logLine(`OK can=${app.canMode}`, "sys"); }
+            else if (sub === "can") { app.canMode = (parts[2] === "classic" || parts[2] === "can1m") ? "CLASSIC_1M" : "FD_5M"; logLine(`OK can=${app.canMode}`, "sys"); }
             else { logLine(`OK ${line}`, "sys"); }
             updateHud();
             return;
           }
           if (cmd === "status") {
-            const st = `STATUS state=${app.state} est=${app.est} fault=0x${app.fault.toString(16).padStart(2,"0")} vbus=${this.vbus.toFixed(2)}V temp=${Math.round(this.temp)}C iq=${this.iq.toFixed(2)}A pos=${this.thetaMech.toFixed(2)} vel=${this.omegaMech.toFixed(2)} err=${this.obsErrDeg.toFixed(2)}deg i2t=${Math.round(this.i2t)}% enc=OK ang=${((this.thetaMech%6.283+6.283)%6.283).toFixed(2)} raw=0x1A2B3C`;
+            const st = `STATUS state=${app.state} est=${app.est} fault=0x${app.fault.toString(16).padStart(2,"0")} vbus=${this.vbus.toFixed(2)}V temp=${Math.round(this.temp)}C iq=${this.iq.toFixed(2)}A id=${this.id.toFixed(2)}A pos=${this.thetaMech.toFixed(2)} vel=${this.omegaMech.toFixed(2)} err=${this.obsErrDeg.toFixed(2)}deg i2t=${Math.round(this.i2t)}% enc=OK ang=${((this.thetaMech%6.283+6.283)%6.283).toFixed(2)} raw=0x1A2B3C`;
             const pr = `PARAMS id=${app.params.id} gr=${app.params.gr.toFixed(2)} rs=${app.params.rs.toFixed(3)} ls_uH=${app.params.ls_uH.toFixed(1)} psi=${app.params.psi.toFixed(5)} zero=(${app.params.zero.join(",")}) wdg=${app.wdgMs.toFixed(0)}ms can=${app.canMode}`;
             parseStatusLine(st); parseStatusLine(pr);
             logLine(st); logLine(pr);
@@ -1003,7 +1003,7 @@ with serial.Serial("COM5", 921600, timeout=0.2) as ser:
 
             // Bus regen & thermal model
             const regen = (this.iq * this.omegaMech < -5) ? Math.min(2.2, -this.iq * this.omegaMech * 0.015) : 0;
-            const targetBus = app.fault & 0x01 ? 31.4 : (24.0 + regen - Math.abs(this.iq) * 0.04);
+            const targetBus = app.fault & 0x01 ? 29.4 : (24.0 + regen - Math.abs(this.iq) * 0.04);
             this.vbus += (targetBus - this.vbus) * Math.min(1, dt * 8);
             this.temp += ((28 + this.iq * this.iq * 0.45) - this.temp) * Math.min(1, dt * 0.4);
             this.i2t = Math.max(0, Math.min(100, this.i2t + ((Math.abs(this.iq) > 6 ? 8 : -5) * dt)));
@@ -1129,7 +1129,7 @@ with serial.Serial("COM5", 921600, timeout=0.2) as ser:
 
       async function connectSerial() {
         if (!("serial" in navigator)) {
-          logLine("WebSerial API requires Chrome/Edge desktop over HTTPS or file://. Try Offline 5010 Demo!", "err");
+          logLine("WebSerial API requires Chrome/Edge desktop over HTTPS or localhost. Try Offline 5010 Demo!", "err");
           return;
         }
         try {
@@ -1212,7 +1212,9 @@ with serial.Serial("COM5", 921600, timeout=0.2) as ser:
         app.mode = "off";
         app.vofaStreaming = false;
         document.getElementById("demoExtraBox").style.display = "none";
-        document.getElementById("btnDemo").setAttribute("aria-pressed", "false");
+        const bd = document.getElementById("btnDemo");
+        bd.setAttribute("aria-pressed", "false");
+        bd.textContent = "⚡ Offline 5010 Demo";
         syncStreamButton();
       }
 
@@ -1231,7 +1233,9 @@ with serial.Serial("COM5", 921600, timeout=0.2) as ser:
         app.vofaStreaming = true;
         app.vofaHz = 500;
         document.getElementById("demoExtraBox").style.display = "block";
-        document.getElementById("btnDemo").setAttribute("aria-pressed", "true");
+        const bd = document.getElementById("btnDemo");
+        bd.setAttribute("aria-pressed", "true");
+        bd.textContent = "⏹ Stop Demo";
         setConnStatus("sim", "⚡ Offline 5010 Demo");
         syncStreamButton();
         syncSlider("slVel", 24, "24.0 rad/s");
@@ -1516,9 +1520,13 @@ with serial.Serial("COM5", 921600, timeout=0.2) as ser:
       document.getElementById("btnZero").addEventListener("click", () => sendCmd("zero"));
       document.getElementById("btnClearFault").addEventListener("click", () => sendCmd("clear"));
 
-      // Keyboard E-STOP (Space when not typing in input/textarea)
+      if (!("serial" in navigator)) {
+        document.getElementById("btnConnect").classList.remove("btn-primary");
+        document.getElementById("btnDemo").classList.add("btn-primary");
+      }
+      // Keyboard E-STOP (Space or Escape when not typing in input/textarea or modal dialog)
       window.addEventListener("keydown", (e) => {
-        if (e.code === "Space" && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName) && !confirmDlg.open) {
+        if ((e.code === "Space" || e.code === "Escape") && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName) && !confirmDlg.open) {
           e.preventDefault();
           sendCmd("s");
         }

@@ -19,6 +19,8 @@
 ## 2. CAN-FD MIT Force-Control Frame (5 Mbps Data / 1 Mbps Nominal)
 
 ### Command Frame (`StdID = 0x100 + node_id`, 8 bytes, big-endian)
+Units are motor-shaft rad / rad/s / N·m when `gear_ratio = 1.0`, or output-shaft scaled when `set gear <ratio>` > `1.0`.
+
 | Field | Bits | Physical Range (default) | Encoding |
 | --- | --- | --- | --- |
 | `p_des` | `[63:48]` (16-bit) | `-12.5` to `+12.5 rad` | `uint16` linear map |
@@ -42,8 +44,8 @@ Special 8-byte management payloads on `0x100 + node_id`:
 | Bytes 4–5 (low 12b) | `iq_a` (`uint12`) | `-22.5` to `+22.5 A` | Measured q-axis current (full 20 A peak headroom) |
 | Byte 6 | `vbus_0p2v` (`uint8`) | `0.0` to `51.0 V` | `V = raw * 0.2` |
 | Byte 7 | `temp_c` (`uint8`) | `-40` to `+215 °C` | `T = raw - 40` (MOSFET island NTC `RT1`) |
-| Bytes 8–9 | `id_a_q10` (`int16`) | `0.01 A / LSB` | Measured d-axis current |
-| Bytes 10–11 | `obs_err_deg_q10` (`int16`) | `0.01 deg / LSB` | Shadow observer vs encoder angle error |
+| Bytes 8–9 | `id_a_x100` (`int16`) | `0.01 A / LSB` | Measured d-axis current |
+| Bytes 10–11 | `obs_err_deg_x100` (`int16`) | `0.01 deg / LSB` | Shadow observer vs encoder angle error |
 | Byte 12 | `i2t_pct` (`uint8`) | `0..100 %` | Thermal `I²t` peak accumulator |
 | Byte 13 | `fault_mask` (`uint8`) | Bitmask (Section 5) | Non-zero = latched fault |
 | Bytes 14–15 | `reserved` (`uint16`) | `0x0000` | Future diagnostic CRC/flags |
@@ -62,9 +64,9 @@ Connect any standard 3.3 V USB-UART adapter to `J5` (`TX/RX/GND`) or open `https
 - `cal <offset|rl|enc|flux>` — Runs individual 4-step bring-up stages: ADC current offset (`offset`), stator `Rs/Ls` (`rl`), pole-pair + 128-pt MT6701 eccentricity LUT (`enc`), and flux linkage (`flux`)
 - `set ibw <hz>` / `set imax <amps>` / `set velpid <kp> <ki>` — Tunes current-loop bandwidth, current limit (`15.0 A` default), and velocity PI gains
 - `set obsbw <hz>` / `set pllbw <hz>` / `set gamma <val>` — Tunes Luenberger & Ortega flux observers
-- `set gear <ratio>` / `set id <1..15>` / `set can <fd5m|can1m>` — Configures gear ratio, CAN node ID, and CAN-FD vs classic 1 Mbps mode
+- `set gear <ratio>` / `set id <1..15>` / `set can <fd|classic>` — Configures gear ratio, 4-bit CAN node ID (`1..15`), and CAN-FD 5 Mbps (`fd`) vs classic 1 Mbps (`classic`) mode
 - `save` — Commits calibrated parameters & 128-pt LUT to STM32 Flash Page 63 (requires `IDLE`)
-- `vofa on <hz>` / `vofa off` — Starts/stops `JustFloat` 8-channel binary oscilloscope streaming (`500–2000 Hz`, e.g., `vofa on 500`)
+- `vofa on <hz>` / `vofa off` — Starts/stops `JustFloat` 8-channel binary oscilloscope streaming (`50–2000 Hz`, e.g., `vofa on 500`)
 - `clear` — Clears latched faults after root cause is resolved
 
 ## 4. `JustFloat` Binary Oscilloscope Packet (36 bytes/frame)
