@@ -1,0 +1,125 @@
+# Veltis 50 — Rev1.3 Pre-Production Host Protocol & Control Spec
+
+> **Status: Pre-Production Draft (Rev1.3 — Engineering Fabrication in Progress)** — Register map and electrical limits reflect frozen Rev1.3 PCB (`SHA256=3ae7ae40`) and firmware targets; physical bench oscilloscope & IR thermal closure will be published prior to Crowd Supply campaign submission.
+> Target hardware: **Veltis 50 (Rev1.3)** — Solid Ø50.0 mm circular 4-layer BLDC/PMSM Field-Oriented Control (FOC) actuator driver matching 5010/50xx brushless motor diameter 1:1 (STM32G431CBT6 @ 170 MHz with hardware CORDIC & FMAC, 20 kHz SVPWM, bottom center-mounted MT6701 14-bit magnetic encoder, 5 Mbps CAN-FD + 921600 bps UART).
+> Open-source release: WebSerial Workbench, protocol docs, and Python host examples live now under **MIT** at `https://github.com/multigram/veltis-50`. KiCad schematics & 4-layer PCB files are planned for release under **CERN-OHL-S v2** (and STM32G4 firmware under **MIT**) concurrently with Crowd Supply pre-launch.
+
+## 1. Frozen Rev1.3 Hardware & Firmware Targets
+- **Form Factor & Mounting**: Solid Ø50.00 mm × 1.60 mm 4-layer FR-4 PCB (`JLC04161H-7628`, 1 oz outer / 0.5 oz inner, 123 populated parts = 121 top SMT + 2 bottom encoder components, 363 vias, 0.30 mm min drill). Outer mounting pattern: **3× M2.5 @ Ø40.0 mm** (`120°` spacing, `H1–H3`) mating to 5010 motors via standoffs / bench mount (note: internal Ø16/19 mm area carries MCU & sense passives; adapter standoffs bridge to 5010 stator bolt circle).
+- **Power Connections**: 5× bare `4.0 × 4.0 mm` B.Cu south-edge solder pads (`+24V TP10`, `PGND TP11`, `PH_U TP1`, `PH_V TP2`, `PH_W TP3`, rated up to 16 AWG silicone leads; external 220–470 µF / 50 V XT30 pigtail capacitor recommended ≤30 mm from pads).
+- **Bus Voltage**: 12–24 V DC nominal (3S–6S LiPo, **10.5–25.2 V operating**; `SMBJ28A` 28 V standoff / 45.4 V max clamp TVS; **28.0 V** firmware OVP regen-braking threshold); 6× **60 V / 5.1 mΩ typ (6.1 mΩ max) onsemi `NTMFS5C670NLT1G`** MOSFETs + **65 V `TI LMR51610XDBVR`** auxiliary Buck (`19.6 V` surge headroom above `SMBJ28A` ceiling).
+- **Phase Current Target**: **5.0 A RMS** bare still air @ 25°C (**4.0 A RMS** @ 45°C derated) / **12 A RMS** cooled or intermittent / **20 A peak** (`<2 s`, firmware `I²t` protected); 3× `10 mΩ 1 W 1206` Kelvin shunts (`R26/R27/R28`, `6.667×` differential gain, `66.67 mV/A`, **±22.5 A** full-scale range — covers full 20 A peak without clipping; default firmware current limit `i_max_a = 15.0 A`).
+- **PWM / Control Loop**: `20 kHz` center-aligned SVPWM (`Ts = 50 µs`), `≥400 ns` (`500 ns` default) MCU `TIM1` software deadtime layered over `200 ns` gate-driver hardware interlock (`JSM6288Q1` / pin-compatible `FD6288Q`, `≤95%` max duty cycle), STM32G4 internal OPAMP1/2/3 + comparator OCP (`<50 ns` comparator propagation, excluding RC filter and driver turn-off).
+- **Encoder**: Bottom center `(0, 0)` `MT6701CT-ACD-R` 14-bit magnetic encoder (SSI/SPI `CPOL=0, CPHA=1`, `0.022°` resolution, `0.5–2.0 mm` air gap, `1.0–1.3 mm` nominal) paired with `Ø6×2.5 mm` diametric N35H/N52 magnet + 128-point eccentricity LUT calibration.
+- **CAN-FD & Host**: `SIT1044T/3` 5 Mbps CAN-FD transceiver + `8.000 MHz ±10 ppm` HSE crystal (`Y1`) + dual `GH1.25-4P` DroneCAN daisy-chain headers (`J2/J3`: `1=CAN_5V_PASS isolated, 2=CANH, 3=CANL, 4=GND`) + solder-bridge `JP1` 120.8 Ω split termination + `921600 bps` 3.3 V UART (`J5`) + 4-pin SWD (`J4`).
+- **Default Motor Profile (5010-260KV)**: `pole_pairs = 7`, `r_s = 0.30 Ω`, `l_s = 150 µH`, `flux_linkage = 0.00303 Wb` (`Kt = 1.5 * pp * psi ≈ 0.0318 N·m/A`), `gear_ratio = 1.0`, `node_id = 1`.
+- **Interactive Tuner (Offline Simulator + Live WebSerial)**: `https://aihwlab.com/workbench/`
+- **Public Host & Workbench Repo (MIT)**: `https://github.com/multigram/veltis-50`
+
+## 2. CAN-FD MIT Force-Control Frame (5 Mbps Data / 1 Mbps Nominal)
+
+### Command Frame (`StdID = 0x100 + node_id`, 8 bytes, big-endian)
+| Field | Bits | Physical Range (default) | Encoding |
+| --- | --- | --- | --- |
+| `p_des` | `[63:48]` (16-bit) | `-12.5` to `+12.5 rad` | `uint16` linear map |
+| `v_des` | `[47:36]` (12-bit) | `-45.0` to `+45.0 rad/s` | `uint12` linear map |
+| `kp` | `[35:24]` (12-bit) | `0.0` to `50.0 N·m/rad` | `uint12` linear map |
+| `kd` | `[23:12]` (12-bit) | `0.0` to `2.0 N·m·s/rad` | `uint12` linear map |
+| `t_ff` | `[11:0]` (12-bit) | `-2.0` to `+2.0 N·m` | `uint12` linear map |
+
+Special 8-byte management payloads on `0x100 + node_id`:
+- Enable motor (enter MIT closed-loop): `FF FF FF FF FF FF FF FC`
+- Disable motor (enter IDLE / safe coast): `FF FF FF FF FF FF FF FD`
+- Zero mechanical position: `FF FF FF FF FF FF FF FE`
+- Clear latched faults: `FF FF FF FF FF FF FF FB`
+
+### Feedback Frame (`StdID = 0x200 + node_id`, 8 bytes, big-endian)
+| Byte / Bits | Field | Range | Notes |
+| --- | --- | --- | --- |
+| Byte 0 | `node_id` (low 4 bits) + `fault_flag` (high 4 bits) | `0..15` | Non-zero fault flag = latched fault |
+| `[55:40]` (16-bit) | `pos_rad` | `-12.5` to `+12.5 rad` | MT6701 + 128-pt LUT calibrated |
+| `[39:28]` (12-bit) | `vel_rads` | `-45.0` to `+45.0 rad/s` | Filtered mechanical velocity |
+| `[27:16]` (12-bit) | `iq_a` | `-22.5` to `+22.5 A` | Measured q-axis current (full 20 A peak headroom) |
+| `[15:8]` (8-bit) | `vbus_0p2v` | `0.0` to `51.0 V` | `V = raw * 0.2` |
+| `[7:0]` (8-bit) | `temp_c` | `-40` to `+215 °C` | `T = raw - 40` (MOSFET island NTC `RT1`) |
+
+## 3. UART ASCII CLI (`921600 bps, 8N1, LF terminated`)
+Connect any standard 3.3 V USB-UART adapter to `J5` (`TX/RX/GND`) or open `https://aihwlab.com/workbench/` in Chrome/Edge.
+
+- `s` — **Immediate Emergency Stop** (disables TIM1 PWM outputs, enters `IDLE`)
+- `status` — Prints `FSM`, `EST`, `Vbus`, `Iq`, `Id`, `Theta_enc`, `Vel`, `Temp`, `I2t%`, `FaultMask`
+- `mode <idle|vf|torque|vel|mit>` — Switches FOC control mode
+- `est <sens|shadow_lbg|shadow_flux|lbg|flux>` — Selects angle estimator (MT6701 sensored vs shadow/sensorless Luenberger/Flux observers)
+- `set iq <amps>` — Sets q-axis torque current target in `torque` mode
+- `set vel <rad_s>` — Sets velocity target in `vel` mode
+- `set vf <volts> <hz>` — Open-loop V/f spin verification
+- `cal zero` — Sets mechanical zero offset
+- `cal motor` — Runs 4-step automated bring-up: `Rs/Ls` -> pole-pair & direction -> encoder zero -> 128-pt eccentricity LUT
+- `cfg get` / `cfg set <key> <val>` / `cfg save` — Reads/writes flash parameters (`kp_i`, `ki_i`, `kp_v`, `ki_v`, `i_max_a`, `vbus_ovp`, `node_id`)
+- `vofa on` / `vofa off` — Starts/stops `JustFloat` 8-channel binary oscilloscope streaming (`500–2000 Hz`)
+- `clear` — Clears latched faults after root cause is resolved
+
+## 4. `JustFloat` Binary Oscilloscope Packet (36 bytes/frame)
+Little-endian `float32[8]` followed by 4-byte tail `00 00 80 7F`:
+1. `ch0`: `iq_ref` (A)
+2. `ch1`: `iq` (A)
+3. `ch2`: `id` (A)
+4. `ch3`: `theta_enc` (rad)
+5. `ch4`: `theta_obs` (rad)
+6. `ch5`: `obs_err` (deg)
+7. `ch6`: `vel` (rad/s)
+8. `ch7`: `vbus` (V)
+
+## 5. Fault Bitmask (`fault_mask`)
+- `0x01` `OCP_HW` (STM32G4 internal comparator `TIM1_BKIN` hardware trip)
+- `0x02` `OVP` (Bus voltage `> 28.0 V` regen threshold)
+- `0x04` `UVP` (Bus voltage `< 10.5 V`)
+- `0x08` `I2T_LIMIT` (Thermal `I²t` peak burst `> 2 s` protection)
+- `0x10` `OVERTEMP` (Board NTC `RT1` over-temperature, 80°C derate / 95°C trip)
+- `0x20` `ENC_ERR` (MT6701 CRC/magnet air-gap fault)
+- `0x40` `WATCHDOG` (CAN-FD host timeout)
+- `0x80` `CAL_ERR` (Calibration / I/f lock failure)
+
+## 6. Minimal Copy-Paste Examples
+
+### Python CAN-FD MIT Control (`python-can`)
+```python
+import struct, time, can
+
+def f2u(x, xmin, xmax, bits):
+    x = max(xmin, min(xmax, x))
+    return int(((x - xmin) / (xmax - xmin)) * ((1 << bits) - 1) + 0.5)
+
+def pack_mit(p, v, kp, kd, t, p_max=12.5, v_max=45.0, kp_max=50.0, kd_max=2.0, t_max=2.0):
+    pi = f2u(p, -p_max, p_max, 16)
+    vi = f2u(v, -v_max, v_max, 12)
+    kpi = f2u(kp, 0.0, kp_max, 12)
+    kdi = f2u(kd, 0.0, kd_max, 12)
+    ti = f2u(t, -t_max, t_max, 12)
+    return struct.pack(">HHHH", pi, (vi << 4) | (kpi >> 8),
+                       ((kpi & 0xFF) << 8) | (kdi >> 4),
+                       ((kdi & 0x0F) << 12) | ti)
+
+bus = can.interface.Bus(interface="socketcan", channel="can0", fd=True)
+node_id = 1
+bus.send(can.Message(arbitration_id=0x100 + node_id, data=b"\xff"*7 + b"\xfc", is_extended_id=False, is_fd=True, bitrate_switch=True))
+for i in range(200):
+    payload = pack_mit(p=1.57, v=0.0, kp=8.0, kd=0.25, t=0.0)
+    bus.send(can.Message(arbitration_id=0x100 + node_id, data=payload, is_extended_id=False, is_fd=True, bitrate_switch=True))
+    rsp = bus.recv(timeout=0.02)
+    time.sleep(0.01)
+bus.send(can.Message(arbitration_id=0x100 + node_id, data=b"\xff"*7 + b"\xfd", is_extended_id=False, is_fd=True, bitrate_switch=True))
+```
+
+### Python UART CLI (`pyserial`)
+```python
+import serial, time
+
+with serial.Serial("COM5", 921600, timeout=0.2) as ser:
+    for cmd in ["status", "mode vel", "set vel 12.0"]:
+        ser.write((cmd + "\n").encode())
+        time.sleep(0.05)
+        print(ser.read_all().decode(errors="ignore"))
+    time.sleep(2.0)
+    ser.write(b"s\n")  # Emergency stop
+```

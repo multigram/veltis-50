@@ -1,0 +1,1692 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const saved = localStorage.getItem("veltis-color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch (_) {}
+  </script>
+  <meta name="description" content="Zero-install Chrome WebSerial FOC motor tuner, 8-channel JustFloat oscilloscope, and built-in 5010-260KV physics simulator for Veltis 50." />
+  <link rel="canonical" href="https://aihwlab.com/workbench/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="AI Hardware Lab | multigram" />
+  <meta property="og:title" content="Veltis 50 WebSerial Workbench | Chrome FOC Tuner &amp; Scope" />
+  <meta property="og:description" content="Zero-install Chrome WebSerial FOC motor tuner, 8-channel JustFloat oscilloscope, and built-in 5010-260KV physics simulator for Veltis 50." />
+  <meta property="og:url" content="https://aihwlab.com/workbench/" />
+  <meta property="og:image" content="https://aihwlab.com/veltis/og-veltis.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <title>Veltis 50 WebSerial Workbench | Chrome FOC Tuner &amp; Scope</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+
+      /* Light defaults (fallback for browsers without light-dark()) */
+      --bg-page: #f4f6f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #eef2f6;
+      --bg-scope: #0b1120;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+      --border-default: #cbd5e1;
+      --border-strong: #64748b;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-text: #ffffff;
+      --accent-soft: #dbeafe;
+      --danger: #b91c1c;
+      --danger-hover: #991b1b;
+      --danger-soft: #fee2e2;
+      --danger-border: #ef4444;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --slider-track: #cbd5e1;
+      --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-page: #0b101b;
+        --bg-surface: #131b2b;
+        --bg-subtle: #1c263b;
+        --bg-scope: #070b14;
+        --text-primary: #f1f5f9;
+        --text-secondary: #cbd5e1;
+        --text-muted: #94a3b8;
+        --border-default: #334155;
+        --border-strong: #64748b;
+        --accent: #60a5fa;
+        --accent-hover: #93c5fd;
+        --accent-text: #0b101b;
+        --accent-soft: #1e3a5f;
+        --danger: #dc2626;
+        --danger-hover: #b91c1c;
+        --danger-soft: #450a0a;
+        --danger-border: #f87171;
+        --ok: #4ade80;
+        --ok-soft: #052e16;
+        --warn: #fbbf24;
+        --warn-soft: #451a03;
+        --slider-track: #475569;
+        --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg-page: light-dark(#f4f6f9, #0b101b);
+        --bg-surface: light-dark(#ffffff, #131b2b);
+        --bg-subtle: light-dark(#eef2f6, #1c263b);
+        --bg-scope: light-dark(#0b1120, #070b14);
+        --text-primary: light-dark(#0f172a, #f1f5f9);
+        --text-secondary: light-dark(#334155, #cbd5e1);
+        --text-muted: light-dark(#475569, #94a3b8);
+        --border-default: light-dark(#cbd5e1, #334155);
+        --border-strong: light-dark(#64748b, #64748b);
+        --accent: light-dark(#1d4ed8, #60a5fa);
+        --accent-hover: light-dark(#1e40af, #93c5fd);
+        --accent-text: light-dark(#ffffff, #0b101b);
+        --accent-soft: light-dark(#dbeafe, #1e3a5f);
+        --danger: light-dark(#b91c1c, #dc2626);
+        --danger-hover: light-dark(#991b1b, #b91c1c);
+        --danger-soft: light-dark(#fee2e2, #450a0a);
+        --danger-border: light-dark(#ef4444, #f87171);
+        --ok: light-dark(#15803d, #4ade80);
+        --ok-soft: light-dark(#dcfce7, #052e16);
+        --warn: light-dark(#b45309, #fbbf24);
+        --warn-soft: light-dark(#fef3c7, #451a03);
+        --slider-track: light-dark(#cbd5e1, #475569);
+      }
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+    @media (forced-colors: active) {
+      :root {
+        --bg-page: Canvas;
+        --bg-surface: Canvas;
+        --bg-subtle: Canvas;
+        --text-primary: CanvasText;
+        --text-secondary: CanvasText;
+        --text-muted: GrayText;
+        --border-default: CanvasText;
+        --accent: Highlight;
+        --accent-text: HighlightText;
+      }
+      .card, .hud-card, button, input, select { border: 1px solid CanvasText !important; }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      font-family: var(--font-sans);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: var(--bg-surface);
+      border-bottom: 1.5px solid var(--border-default);
+      padding: 10px 18px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: var(--accent); color: var(--accent-text);
+      display: grid; place-items: center; font-weight: 900; font-size: 14px;
+    }
+    .brand h1 { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 12px; color: var(--text-muted); }
+
+    .conn-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 4px 11px; border-radius: 999px;
+      font-size: 12px; font-weight: 700;
+      border: 1.5px solid var(--border-default);
+      background: var(--bg-subtle); color: var(--text-secondary);
+    }
+    .conn-pill[data-status="hw"] { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+    .conn-pill[data-status="sim"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .conn-pill[data-status="fault"] { border-color: var(--danger-border); background: var(--danger-soft); color: var(--danger); }
+
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    /* Buttons */
+    button {
+      font-family: inherit; font-size: 13px; font-weight: 700;
+      padding: 8px 13px; border-radius: 9px;
+      border: 1.5px solid var(--border-default);
+      background: var(--bg-surface); color: var(--text-primary);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: background 120ms ease, border-color 120ms ease, transform 80ms ease;
+    }
+    button:hover:not(:disabled) { background: var(--bg-subtle); border-color: var(--border-strong); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 2px;
+    }
+    .btn-primary {
+      background: var(--accent); color: var(--accent-text); border-color: var(--accent);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-estop {
+      background: var(--danger); color: #ffffff; border-color: var(--danger);
+      padding: 9px 18px; font-size: 14px; font-weight: 900; letter-spacing: 0.03em;
+      box-shadow: 0 2px 8px rgba(185, 28, 28, 0.35);
+    }
+    .btn-estop:hover:not(:disabled) { background: var(--danger-hover); border-color: var(--danger-hover); }
+    .btn-chip { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
+    .btn-chip[aria-pressed="true"], .btn-chip.active {
+      background: var(--accent); color: var(--accent-text); border-color: var(--accent);
+    }
+
+    /* Main Container */
+    .shell { max-width: 1560px; margin: 0 auto; padding: 14px 18px 28px; display: flex; flex-direction: column; gap: 14px; }
+
+    /* Safety HUD Strip */
+    .hud-grid {
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px;
+    }
+    .hud-card {
+      background: var(--bg-surface); border: 1.5px solid var(--border-default);
+      border-radius: 12px; padding: 10px 13px; box-shadow: var(--shadow-card);
+      min-width: 0;
+    }
+    .hud-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+    .hud-val { font-size: 20px; font-weight: 900; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hud-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hud-card[data-alert="ok"] .hud-val { color: var(--ok); }
+    .hud-card[data-alert="warn"] { border-color: var(--warn); background: var(--warn-soft); }
+    .hud-card[data-alert="warn"] .hud-val { color: var(--warn); }
+    .hud-card[data-alert="danger"] { border-color: var(--danger-border); background: var(--danger-soft); }
+    .hud-card[data-alert="danger"] .hud-val { color: var(--danger); }
+
+    /* Workspace 2-Col */
+    .workspace { display: grid; grid-template-columns: minmax(340px, 440px) minmax(0, 1fr); gap: 14px; align-items: start; }
+
+    .card {
+      background: var(--bg-surface); border: 1.5px solid var(--border-default);
+      border-radius: 14px; box-shadow: var(--shadow-card); overflow: hidden;
+    }
+    .card-hdr {
+      padding: 12px 15px; border-bottom: 1.5px solid var(--border-default);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .card-hdr h2 { font-size: 14px; font-weight: 800; }
+    .card-body { padding: 14px 15px; display: flex; flex-direction: column; gap: 14px; }
+
+    /* Tabs */
+    .tabs { display: flex; border-bottom: 1.5px solid var(--border-default); background: var(--bg-subtle); padding: 4px; gap: 4px; }
+    .tab-btn {
+      flex: 1; justify-content: center; border: none; background: transparent;
+      color: var(--text-secondary); padding: 8px 6px; border-radius: 8px; font-size: 12.5px;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--bg-surface); color: var(--text-primary);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+    .tab-panel[hidden] { display: none; }
+
+    /* Segmented button groups */
+    .section-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin-bottom: 6px; }
+    .btn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; }
+    .btn-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+
+    /* Accessible Range Slider (Modern Web Guidance pattern) */
+    .slider-block { display: flex; flex-direction: column; gap: 4px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .slider-hdr label { font-size: 13px; font-weight: 700; color: var(--text-secondary); }
+    .slider-val { font-size: 13px; font-weight: 800; color: var(--accent); }
+
+    input[type="range"] {
+      --slider-track-size: 0.45rem;
+      --slider-thumb-size: 1.15rem;
+      --slider-fill-color: var(--accent);
+      --slider-track-color: var(--slider-track);
+      --attr-min: 0;
+      --attr-max: 100;
+      --control-value: 50;
+      --slider-progress: calc((var(--control-value) - var(--attr-min)) / (var(--attr-max) - var(--attr-min)) * 100%);
+      appearance: none;
+      -webkit-appearance: none;
+      inline-size: 100%;
+      block-size: 2.2rem;
+      margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      block-size: var(--slider-track-size);
+      border-radius: 999px;
+      background: linear-gradient(to right, var(--slider-fill-color) var(--slider-progress), var(--slider-track-color) var(--slider-progress));
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      inline-size: var(--slider-thumb-size); block-size: var(--slider-thumb-size);
+      margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+      border-radius: 50%; border: 2px solid var(--bg-surface);
+      background: var(--slider-fill-color); box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+    }
+    input[type="range"]::-moz-range-track {
+      block-size: var(--slider-track-size); border-radius: 999px; background: var(--slider-track-color);
+    }
+    input[type="range"]::-moz-range-progress {
+      block-size: var(--slider-track-size); border-radius: 999px; background: var(--slider-fill-color);
+    }
+    input[type="range"]::-moz-range-thumb {
+      inline-size: var(--slider-thumb-size); block-size: var(--slider-thumb-size);
+      border-radius: 50%; border: 2px solid var(--bg-surface); background: var(--slider-fill-color);
+    }
+    input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+
+    /* Form Grid */
+    .param-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+    .field-row { display: flex; gap: 6px; }
+    input[type="number"], input[type="text"], select {
+      width: 100%; min-width: 0;
+      padding: 7px 10px; border-radius: 8px;
+      border: 1.5px solid var(--border-default);
+      background: var(--bg-page); color: var(--text-primary);
+      font-family: var(--font-mono); font-size: 13px;
+    }
+
+    /* Calibration Steps */
+    .cal-step {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 10px;
+      border: 1.5px solid var(--border-default); background: var(--bg-subtle);
+    }
+    .cal-step[data-done="true"] { border-color: var(--ok); background: var(--ok-soft); }
+    .cal-step-info h3 { font-size: 13px; font-weight: 800; }
+    .cal-step-info p { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+    /* Oscilloscope */
+    .scope-wrap { position: relative; background: var(--bg-scope); border-radius: 10px; border: 1.5px solid var(--border-default); overflow: hidden; }
+    canvas#scopeCanvas { display: block; width: 100%; height: 340px; }
+    .ch-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ch-toggle {
+      padding: 5px 10px; font-size: 12px; border-radius: 8px;
+      border: 1.5px solid var(--border-default); background: var(--bg-subtle);
+    }
+    .ch-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .ch-toggle[aria-pressed="false"] { opacity: 0.45; }
+
+    /* Console */
+    .console-log {
+      background: var(--bg-scope); color: #e2e8f0;
+      font-family: var(--font-mono); font-size: 12px; line-height: 1.5;
+      height: 170px; overflow-y: auto; padding: 10px 12px; border-radius: 10px;
+      border: 1.5px solid var(--border-default);
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .console-log .tx { color: #93c5fd; }
+    .console-log .err { color: #fca5a5; }
+    .console-log .sys { color: #86efac; }
+
+    /* SDK Code Box */
+    .code-box {
+      background: var(--bg-scope); color: #e2e8f0;
+      font-family: var(--font-mono); font-size: 11.5px; line-height: 1.48;
+      padding: 12px; border-radius: 10px; overflow-x: auto; max-height: 220px;
+      border: 1.5px solid var(--border-default);
+    }
+
+    /* Native Modal Dialog (Modern Web Guidance rules) */
+    dialog {
+      margin: auto; padding: 0; border: 1.5px solid var(--border-default);
+      border-radius: 16px; background: var(--bg-surface); color: var(--text-primary);
+      max-width: 440px; width: calc(100vw - 32px); box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+    }
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop {
+      background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(3px);
+      overflow: hidden; overscroll-behavior: contain;
+    }
+    .dlg-inner { padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+    .dlg-inner h2 { font-size: 18px; font-weight: 900; }
+    .dlg-inner p { font-size: 13.5px; color: var(--text-secondary); line-height: 1.5; }
+    .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1120px) {
+      .hud-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .workspace { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .topbar { padding: 10px 12px; }
+      .shell { padding: 10px 12px 24px; }
+      .hud-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .param-grid { grid-template-columns: 1fr; }
+      canvas#scopeCanvas { height: 250px; }
+    }
+  </style>
+</head>
+<body>
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:8px 16px;border-bottom:1px solid var(--border-default);font-size:13px;background:var(--bg-surface);">
+  <a href="/veltis/" style="color:var(--accent);font-weight:600;text-decoration:none;">&larr; Back to Veltis 50 Waitlist &amp; Specs</a>
+  <div style="display:flex;gap:14px;">
+    <a href="/veltis/llms.txt" style="color:var(--text-secondary);text-decoration:none;">Protocol llms.txt</a>
+    <a href="/" style="color:var(--text-secondary);text-decoration:none;">AI Hardware Lab Pre-Fab Audit</a>
+  </div>
+</div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark mono" aria-hidden="true">V50</div>
+      <div>
+        <h1>Veltis 50 Workbench</h1>
+        <div class="brand-sub mono">STM32G431 · 20 kHz SVPWM · 921600 bps WebSerial + 8-Ch JustFloat</div>
+      </div>
+      <span id="connPill" class="conn-pill" data-status="off">● Disconnected</span>
+    </div>
+
+    <div class="actions">
+      <button id="btnConnect" class="btn-primary" type="button">🔌 Connect Serial</button>
+      <button id="btnDemo" type="button" aria-pressed="false">⚡ Offline 5010 Demo</button>
+      <button id="btnTheme" type="button" aria-label="Toggle color scheme">◐ Theme</button>
+      <button id="btnEstop" class="btn-estop" type="button" title="Emergency Stop (Space / Esc)">⛔ E-STOP (s)</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- 6-Card Live Safety & Telemetry HUD -->
+    <section class="hud-grid" aria-label="Live Safety Telemetry">
+      <div class="hud-card" id="hudStateCard">
+        <div class="hud-label">FSM State / Est</div>
+        <div class="hud-val mono" id="hudState">IDLE</div>
+        <div class="hud-sub mono" id="hudEst">est: sens · CAN FD 5M</div>
+      </div>
+      <div class="hud-card" id="hudVbusCard">
+        <div class="hud-label">DC Bus Voltage</div>
+        <div class="hud-val mono" id="hudVbus">24.00 V</div>
+        <div class="hud-sub mono">Op: 10.5 – 25.2 V · OVP 28 V</div>
+      </div>
+      <div class="hud-card" id="hudIqCard">
+        <div class="hud-label">Phase I_q / I_ref</div>
+        <div class="hud-val mono" id="hudIq">0.00 A</div>
+        <div class="hud-sub mono" id="hudIqRef">ref: 0.00 A · vel: 0.0 rad/s</div>
+      </div>
+      <div class="hud-card" id="hudObsCard">
+        <div class="hud-label">Shadow Obs Err</div>
+        <div class="hud-val mono" id="hudErr">0.00°</div>
+        <div class="hud-sub mono" id="hudEnc">MT6701: OK · 0.00 rad</div>
+      </div>
+      <div class="hud-card" id="hudTempCard">
+        <div class="hud-label">Board NTC / I²t</div>
+        <div class="hud-val mono" id="hudTemp">28 °C</div>
+        <div class="hud-sub mono" id="hudI2t">Thermal I²t: 0%</div>
+      </div>
+      <div class="hud-card" id="hudFaultCard" data-alert="ok">
+        <div class="hud-label">Safety Faults</div>
+        <div class="hud-val mono" id="hudFault">✓ NONE</div>
+        <div class="hud-sub mono" id="hudFaultHex">mask: 0x00 · wdg: 0ms</div>
+      </div>
+    </section>
+
+    <!-- 2-Column Main Workbench -->
+    <div class="workspace">
+      <!-- Left Column: Control / Calibration / Tuning / Vibe-Code SDK -->
+      <section class="card" aria-label="Actuator Controls">
+        <div class="tabs" role="tablist" aria-label="Control sections">
+          <button class="tab-btn" role="tab" id="tabControl" aria-selected="true" aria-controls="panelControl" type="button">Control</button>
+          <button class="tab-btn" role="tab" id="tabCal" aria-selected="false" aria-controls="panelCal" type="button">4-Step Cal</button>
+          <button class="tab-btn" role="tab" id="tabTune" aria-selected="false" aria-controls="panelTune" type="button">PID &amp; Obs</button>
+          <button class="tab-btn" role="tab" id="tabSdk" aria-selected="false" aria-controls="panelSdk" type="button">SDK / Protocol</button>
+        </div>
+
+        <!-- TAB 1: CONTROL -->
+        <div class="card-body tab-panel" id="panelControl" role="tabpanel" aria-labelledby="tabControl">
+          <div>
+            <div class="section-title">FSM Mode · mode &lt;m&gt;</div>
+            <div class="btn-grid" id="modeGroup">
+              <button class="btn-chip active" data-mode="idle" aria-pressed="true" type="button">idle</button>
+              <button class="btn-chip" data-mode="vf" aria-pressed="false" type="button">vf</button>
+              <button class="btn-chip" data-mode="torque" aria-pressed="false" type="button">torque</button>
+              <button class="btn-chip" data-mode="vel" aria-pressed="false" type="button">vel</button>
+              <button class="btn-chip" data-mode="mit" aria-pressed="false" type="button">mit</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-title">Angle Estimator · est &lt;e&gt;</div>
+            <div class="btn-grid" id="estGroup">
+              <button class="btn-chip active" data-est="sens" aria-pressed="true" type="button">sens</button>
+              <button class="btn-chip" data-est="shadow_lbg" aria-pressed="false" type="button">shadow_lbg</button>
+              <button class="btn-chip" data-est="shadow_flux" aria-pressed="false" type="button">shadow_flux</button>
+              <button class="btn-chip" data-est="lbg" aria-pressed="false" type="button">lbg</button>
+              <button class="btn-chip" data-est="flux" aria-pressed="false" type="button">flux</button>
+            </div>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-hdr">
+              <label for="slIq">Torque Target (set iq)</label>
+              <span class="slider-val mono" id="valIq">0.00 A</span>
+            </div>
+            <input type="range" id="slIq" min="-10" max="10" step="0.1" value="0" aria-valuetext="0.00 amps" />
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-hdr">
+              <label for="slVel">Velocity Target (set vel)</label>
+              <span class="slider-val mono" id="valVel">0.0 rad/s</span>
+            </div>
+            <input type="range" id="slVel" min="-60" max="60" step="1" value="0" aria-valuetext="0 radians per second" />
+          </div>
+
+          <div class="param-grid">
+            <div class="slider-block">
+              <div class="slider-hdr">
+                <label for="slVfV">V/f Amp (V)</label>
+                <span class="slider-val mono" id="valVfV">1.5 V</span>
+              </div>
+              <input type="range" id="slVfV" min="0" max="6" step="0.1" value="1.5" />
+            </div>
+            <div class="slider-block">
+              <div class="slider-hdr">
+                <label for="slVfHz">V/f Freq (Hz)</label>
+                <span class="slider-val mono" id="valVfHz">15 Hz</span>
+              </div>
+              <input type="range" id="slVfHz" min="-80" max="80" step="1" value="15" />
+            </div>
+          </div>
+
+          <div class="btn-grid-3">
+            <button id="btnApplyVf" type="button">Send V/f</button>
+            <button id="btnZero" type="button">⌖ Zero Pos</button>
+            <button id="btnClearFault" type="button">↺ Clear Fault</button>
+          </div>
+
+          <div id="demoExtraBox" style="display:none; padding:10px 12px; border-radius:10px; border:1.5px dashed var(--accent); background:var(--accent-soft);">
+            <div class="section-title" style="color:var(--accent); margin-bottom:6px;">Offline Demo Bench Controls</div>
+            <div class="btn-grid-3">
+              <button id="btnDemoStepVel" class="btn-chip" type="button">▶ Spin 30 rad/s</button>
+              <button id="btnDemoShadow" class="btn-chip" type="button">👁 Shadow Flux</button>
+              <button id="btnDemoFault" class="btn-chip" type="button">⚠ Inject OVP</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: 4-STEP CALIBRATION WIZARD -->
+        <div class="card-body tab-panel" id="panelCal" role="tabpanel" aria-labelledby="tabCal" hidden>
+          <div style="font-size:12.5px; color:var(--text-secondary);">
+            Run steps 1 → 4 while the motor shaft is unloaded and free to spin, then commit parameters + 128-point MT6701 LUT to <b>Flash Page 63</b>.
+          </div>
+
+          <div class="cal-step" id="calStep1" data-done="false">
+            <div class="cal-step-info">
+              <h3>1. ADC Current Zero Offset</h3>
+              <p class="mono">cal offset · PWM off, averages 3 shunts</p>
+            </div>
+            <button type="button" data-cal="offset">Run</button>
+          </div>
+          <div class="cal-step" id="calStep2" data-done="false">
+            <div class="cal-step-info">
+              <h3>2. Phase R_s &amp; L_s Identification</h3>
+              <p class="mono">cal rl · DC + AC voltage injection</p>
+            </div>
+            <button type="button" data-cal="rl">Run</button>
+          </div>
+          <div class="cal-step" id="calStep3" data-done="false">
+            <div class="cal-step-info">
+              <h3>3. MT6701 Direction, Zero &amp; 128-pt LUT</h3>
+              <p class="mono">cal enc · slow open-loop sweep (spins!)</p>
+            </div>
+            <button type="button" data-cal="enc">Run</button>
+          </div>
+          <div class="cal-step" id="calStep4" data-done="false">
+            <div class="cal-step-info">
+              <h3>4. PM Flux Linkage (ψ_m) ID</h3>
+              <p class="mono">cal flux · steady velocity BEMF (spins!)</p>
+            </div>
+            <button type="button" data-cal="flux">Run</button>
+          </div>
+
+          <div style="background:var(--bg-subtle); border-radius:10px; padding:10px 12px; font-size:12px;" class="mono" id="calReadout">
+            Rs=0.300 Ω · Ls=150.0 µH · ψ=3.030 mWb · zero=(2048,2048,2048)
+          </div>
+
+          <button id="btnSaveFlash" class="btn-primary" type="button" style="justify-content:center;">
+            💾 Save Calibrated Params to Flash Page 63 (save)
+          </button>
+        </div>
+
+        <!-- TAB 3: TUNING -->
+        <div class="card-body tab-panel" id="panelTune" role="tabpanel" aria-labelledby="tabTune" hidden>
+          <div class="param-grid">
+            <div class="field">
+              <label for="inIbw">Current BW (Hz)</label>
+              <input id="inIbw" type="number" step="50" value="800" />
+            </div>
+            <div class="field">
+              <label for="inImax">Peak I_max (A)</label>
+              <input id="inImax" type="number" step="0.5" value="15.0" />
+            </div>
+            <div class="field">
+              <label for="inVelKp">Vel Kp</label>
+              <input id="inVelKp" type="number" step="0.01" value="0.08" />
+            </div>
+            <div class="field">
+              <label for="inVelKi">Vel Ki</label>
+              <input id="inVelKi" type="number" step="0.1" value="0.8" />
+            </div>
+            <div class="field">
+              <label for="inObsBw">Luenberger BW (Hz)</label>
+              <input id="inObsBw" type="number" step="20" value="300" />
+            </div>
+            <div class="field">
+              <label for="inPllBw">PLL BW (Hz)</label>
+              <input id="inPllBw" type="number" step="10" value="120" />
+            </div>
+            <div class="field">
+              <label for="inGamma">Ortega Flux Gamma</label>
+              <input id="inGamma" type="number" step="50000" value="500000" />
+            </div>
+            <div class="field">
+              <label for="inGear">Gear Ratio</label>
+              <input id="inGear" type="number" step="0.5" value="1.0" />
+            </div>
+            <div class="field">
+              <label for="inNodeId">CAN Node ID (1–127)</label>
+              <input id="inNodeId" type="number" min="1" max="127" step="1" value="1" />
+            </div>
+            <div class="field">
+              <label for="inCanMode">CAN Bus Mode</label>
+              <select id="inCanMode">
+                <option value="fd">CAN-FD 5 Mbps (BRS)</option>
+                <option value="classic">Classic CAN 1 Mbps</option>
+              </select>
+            </div>
+          </div>
+          <button id="btnPushTune" class="btn-primary" type="button" style="justify-content:center;">
+            ↑ Apply Parameters to Driver (IDLE required)
+          </button>
+        </div>
+
+        <!-- TAB 4: VIBE-CODING SDK -->
+        <div class="card-body tab-panel" id="panelSdk" role="tabpanel" aria-labelledby="tabSdk" hidden>
+          <div style="font-size:12.5px; color:var(--text-secondary);">
+            Copy-paste ready snippets matching Veltis 50 Rev1.3 firmware. Feed <span class="mono">llms.txt</span> into your IDE or host tooling to generate multi-joint CAN-FD / UART scripts.
+          </div>
+          <div class="btn-grid-3">
+            <button class="btn-chip active" data-sdk="can" aria-pressed="true" type="button">Python CAN-FD</button>
+            <button class="btn-chip" data-sdk="uart" aria-pressed="false" type="button">Python UART</button>
+            <button class="btn-chip" data-sdk="prompt" aria-pressed="false" type="button">LLM Prompt</button>
+          </div>
+          <pre class="code-box" id="sdkCodeBox"></pre>
+          <button id="btnCopySdk" class="btn-primary" type="button" style="justify-content:center;">📋 Copy Snippet</button>
+        </div>
+      </section>
+
+      <!-- Right Column: 8-Channel Oscilloscope + CLI Terminal -->
+      <section style="display:flex; flex-direction:column; gap:14px; min-width:0;">
+        <div class="card">
+          <div class="card-hdr">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <h2>8-Channel Live Oscilloscope · JustFloat 36B Binary</h2>
+              <span class="mono" style="font-size:12px; color:var(--text-muted);" id="scopeRate">0 pkt/s</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <select id="selVofaHz" aria-label="Stream rate" style="width:auto; padding:5px 8px; font-size:12px;">
+                <option value="50">50 Hz</option>
+                <option value="200">200 Hz</option>
+                <option value="500" selected>500 Hz</option>
+                <option value="1000">1000 Hz</option>
+                <option value="2000">2000 Hz</option>
+              </select>
+              <button id="btnStream" class="btn-primary btn-chip" type="button">▶ Stream</button>
+              <button id="btnPause" class="btn-chip" type="button">⏸ Pause</button>
+              <button id="btnExportCsv" class="btn-chip" type="button">⬇ CSV</button>
+            </div>
+          </div>
+
+          <div class="card-body" style="gap:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <div class="ch-bar" id="chBar"></div>
+              <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                <button class="btn-chip" data-preset="current" type="button">Current</button>
+                <button class="btn-chip" data-preset="shadow" type="button">Shadow Obs</button>
+                <button class="btn-chip" data-preset="bus" type="button">Vel &amp; Bus</button>
+              </div>
+            </div>
+            <div class="scope-wrap">
+              <canvas id="scopeCanvas" aria-label="Real-time 8-channel FOC oscilloscope waveform"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <h2>UART ASCII CLI Console · 921600 bps, 8N1</h2>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn-chip" data-qcmd="status" type="button">status</button>
+              <button class="btn-chip" data-qcmd="vofa on 500" type="button">vofa on</button>
+              <button class="btn-chip" data-qcmd="vofa off" type="button">vofa off</button>
+              <button id="btnClearLog" class="btn-chip" type="button">Clear</button>
+            </div>
+          </div>
+          <div class="card-body" style="gap:10px;">
+            <div id="consoleLog" class="console-log" role="log" aria-live="polite"></div>
+            <form id="cliForm" style="display:flex; gap:8px;">
+              <label for="cliInput" class="sr-only">ASCII CLI Command</label>
+              <input id="cliInput" type="text" placeholder="Type CLI command (e.g. status, mode vel, set vel 15, s)..." autocomplete="off" />
+              <button type="submit" class="btn-primary">Send</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Native Modal Confirmation Dialog (Modern Web Guidance compliant) -->
+  <dialog id="confirmDlg" aria-labelledby="dlgTitle">
+    <div class="dlg-inner">
+      <h2 id="dlgTitle">Confirm Motor Action</h2>
+      <p id="dlgBody">Ensure the motor shaft is clear before proceeding.</p>
+      <form method="dialog" class="dlg-actions">
+        <button value="cancel" autofocus>Cancel</button>
+        <button value="confirm" class="btn-primary" id="dlgConfirmBtn">Proceed</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 1. PROTOCOL CONSTANTS (Bit-exact with bsp_uart_cli_vofa.cpp)
+      // ============================================================
+      const CHANNELS = [
+        { idx: 0, key: "iq_ref",      label: "iq_ref (A)",   color: "#38bdf8", dash: [6, 4], on: true },
+        { idx: 1, key: "iq",          label: "iq (A)",       color: "#22c55e", dash: [],     on: true },
+        { idx: 2, key: "id",          label: "id (A)",       color: "#a855f7", dash: [],     on: false },
+        { idx: 3, key: "theta_enc",   label: "θ_enc (rad)",  color: "#f59e0b", dash: [],     on: false },
+        { idx: 4, key: "theta_obs",   label: "θ_obs (rad)",  color: "#fb7185", dash: [4, 3], on: false },
+        { idx: 5, key: "obs_err_deg", label: "obs_err (°)",  color: "#ef4444", dash: [],     on: true },
+        { idx: 6, key: "mech_vel",    label: "vel (rad/s)",  color: "#eab308", dash: [],     on: false },
+        { idx: 7, key: "vbus",        label: "vbus (V)",     color: "#2dd4bf", dash: [],     on: false }
+      ];
+
+      const FAULT_BITS = [
+        [0x01, "OVP"], [0x02, "UVP"], [0x04, "OCP"], [0x08, "I2T"],
+        [0x10, "OVERTEMP"], [0x20, "ENC_ERR"], [0x40, "WATCHDOG"], [0x80, "CAL_ERR"]
+      ];
+
+      const SDK_SNIPPETS = {
+        can: `import struct, time, can
+
+def f2u(x, xmin, xmax, bits):
+    x = max(xmin, min(xmax, x))
+    return int(((x - xmin) / (xmax - xmin)) * ((1 << bits) - 1) + 0.5)
+
+def pack_mit(p, v, kp, kd, t, pm=12.5, vm=45.0, kpm=50.0, kdm=2.0, tm=2.0):
+    pi, vi = f2u(p,-pm,pm,16), f2u(v,-vm,vm,12)
+    kpi, kdi, ti = f2u(kp,0,kpm,12), f2u(kd,0,kdm,12), f2u(t,-tm,tm,12)
+    return struct.pack(">HHHH", pi, (vi<<4)|(kpi>>8),
+                       ((kpi&0xFF)<<8)|(kdi>>4), ((kdi&0xF)<<12)|ti)
+
+bus = can.interface.Bus(interface="socketcan", channel="can0", fd=True)
+# Enable MIT mode on Node 1 (0x101), send 1.57 rad impedance target
+bus.send(can.Message(arbitration_id=0x101, data=b"\\xff"*7 + b"\\xfc", is_extended_id=False, is_fd=True, bitrate_switch=True))
+bus.send(can.Message(arbitration_id=0x101, data=pack_mit(1.57, 0.0, 8.0, 0.25, 0.0), is_extended_id=False, is_fd=True, bitrate_switch=True))
+reply = bus.recv(timeout=0.05)  # 16B CAN-FD telemetry on 0x201`,
+
+        uart: `import serial, struct, time
+
+with serial.Serial("COM5", 921600, timeout=0.2) as ser:
+    ser.write(b"status\\n")
+    time.sleep(0.05)
+    print(ser.read_all().decode(errors="ignore"))
+    # Closed-loop velocity + shadow Ortega flux observer check
+    for cmd in ["est shadow_flux", "mode vel", "set vel 25.0"]:
+        ser.write((cmd + "\\n").encode())
+        time.sleep(0.05)
+    time.sleep(2.0)
+    ser.write(b"s\\n")  # Instant emergency stop`,
+
+        prompt: `Attach llms.txt from https://aihwlab.com/veltis/llms.txt to Cursor / Claude Code and prompt:
+
+"Using Veltis 50's MIT-FD CAN-FD protocol (0x100+id cmd, 0x200+id 16B telemetry) in llms.txt, write a 200 Hz Python closed-loop controller for 4 joints (node IDs 1..4) that:
+1) Enables all 4 actuators and checks fault_bits == 0 and vbus > 20V,
+2) Tracks a smooth sinusoidal trajectory with Kp=10, Kd=0.3,
+3) Immediately sends 0xFD disable to all nodes on KeyboardInterrupt or any non-zero fault."`
+      };
+
+      // ============================================================
+      // 2. APPLICATION STATE & RING BUFFER
+      // ============================================================
+      const SCOPE_CAP = 600;
+      const scopeBuf = Array.from({ length: 8 }, () => new Float32Array(SCOPE_CAP));
+      let scopeWrite = 0, scopeCount = 0, scopePaused = false;
+      let pktCounter = 0, lastRateTs = performance.now();
+
+      const app = {
+        mode: "off", // 'off' | 'hw' | 'sim'
+        port: null,
+        reader: null,
+        writer: null,
+        readLoopActive: false,
+        vofaStreaming: false,
+        vofaHz: 500,
+        statusPollTimer: null,
+        state: "idle",
+        est: "sens",
+        fault: 0,
+        vbus: 24.0,
+        temp: 28,
+        iq: 0,
+        iqRef: 0,
+        pos: 0,
+        vel: 0,
+        errDeg: 0,
+        i2t: 0,
+        enc: "OK",
+        wdgMs: 0,
+        canMode: "FD_5M",
+        params: { id: 1, gr: 1.0, rs: 0.30, ls_uH: 150.0, psi: 0.00303, zero: [2048.1, 2047.8, 2048.4] }
+      };
+
+      // ============================================================
+      // 3. OFFLINE 5010-260KV PHYSICS SIMULATOR (Zero-Hardware Demo)
+      // ============================================================
+      const sim = {
+        rafId: null,
+        lastTs: 0,
+        thetaMech: 0,
+        omegaMech: 0,
+        iq: 0,
+        id: 0,
+        iqRef: 0,
+        velTarget: 0,
+        vfAmp: 1.5,
+        vfHz: 15,
+        vfTheta: 0,
+        vbus: 24.0,
+        temp: 28.0,
+        i2t: 0.0,
+        obsErrDeg: 0.0,
+        calTimer: 0,
+        calKind: null,
+        accumSample: 0,
+        reset() {
+          this.omegaMech = 0; this.iq = 0; this.id = 0; this.iqRef = 0;
+          this.velTarget = 0; this.vbus = 24.0; this.temp = 28.0; this.i2t = 0;
+          this.obsErrDeg = 0; this.calTimer = 0; this.calKind = null;
+        },
+        handleCmd(raw) {
+          const line = raw.trim();
+          if (!line) return;
+          const parts = line.split(/\s+/);
+          const cmd = parts[0].toLowerCase();
+          if (cmd === "s" || cmd === "stop") {
+            app.state = (app.fault ? "fault" : "idle");
+            this.iqRef = 0; this.velTarget = 0; this.calKind = null;
+            logLine("OK estop IDLE", "sys");
+            updateHud();
+            return;
+          }
+          if (cmd === "clear") {
+            app.fault = 0;
+            this.vbus = 24.0;
+            if (app.state === "fault") app.state = "idle";
+            logLine("OK faults cleared", "sys");
+            updateHud();
+            return;
+          }
+          if (cmd === "zero") {
+            this.thetaMech = 0; app.pos = 0;
+            logLine("OK zero_position", "sys");
+            updateHud();
+            return;
+          }
+          if (cmd === "mode" && parts[1]) {
+            if (app.fault) { logLine("ERR fault latched; send clear first", "err"); return; }
+            const m = parts[1].toLowerCase();
+            if (["idle","vf","torque","vel","mit"].includes(m)) {
+              app.state = m;
+              if (m === "idle") { this.iqRef = 0; this.velTarget = 0; }
+              logLine(`OK mode=${m}`, "sys");
+              updateHud();
+            }
+            return;
+          }
+          if (cmd === "est" && parts[1]) {
+            const e = parts[1].toLowerCase();
+            if (["sens","lbg","flux","shadow_lbg","shadow_flux"].includes(e)) {
+              app.est = e;
+              logLine(`OK est=${e}`, "sys");
+              updateHud();
+            }
+            return;
+          }
+          if (cmd === "cal" && parts[1]) {
+            if (app.state !== "idle") { logLine("ERR cal requires IDLE", "err"); return; }
+            const k = parts[1].toLowerCase();
+            this.calKind = k;
+            this.calTimer = 1.6;
+            app.state = "cal_" + k;
+            logLine(`OK cal_${k} started (simulating 5010-260KV)...`, "sys");
+            updateHud();
+            return;
+          }
+          if (cmd === "save") {
+            if (app.state !== "idle") { logLine("ERR save requires IDLE", "err"); return; }
+            logLine("OK saved Flash Page 63 (CRC32 verified)", "sys");
+            return;
+          }
+          if (cmd === "vofa") {
+            if (parts[1] === "on") {
+              app.vofaStreaming = true;
+              app.vofaHz = Math.min(2000, Math.max(50, Number(parts[2]) || 500));
+              logLine(`OK vofa on ${app.vofaHz} Hz (binary JustFloat active)`, "sys");
+            } else {
+              app.vofaStreaming = false;
+              logLine("OK vofa off", "sys");
+            }
+            syncStreamButton();
+            return;
+          }
+          if (cmd === "set" && parts[1]) {
+            const sub = parts[1].toLowerCase();
+            if (sub === "iq") { this.iqRef = Number(parts[2]) || 0; logLine(`OK iq_ref=${this.iqRef.toFixed(2)}A`, "sys"); }
+            else if (sub === "vel") { this.velTarget = Number(parts[2]) || 0; logLine(`OK vel=${this.velTarget.toFixed(1)} rad/s`, "sys"); }
+            else if (sub === "vf") { this.vfAmp = Number(parts[2]) || 1.5; this.vfHz = Number(parts[3]) || 15; logLine(`OK vf=${this.vfAmp}V ${this.vfHz}Hz`, "sys"); }
+            else if (sub === "id") { app.params.id = Number(parts[2]) || 1; logLine(`OK node_id=${app.params.id}`, "sys"); }
+            else if (sub === "gear") { app.params.gr = Number(parts[2]) || 1; logLine(`OK gear=${app.params.gr}`, "sys"); }
+            else if (sub === "can") { app.canMode = parts[2] === "classic" ? "CLASSIC_1M" : "FD_5M"; logLine(`OK can=${app.canMode}`, "sys"); }
+            else { logLine(`OK ${line}`, "sys"); }
+            updateHud();
+            return;
+          }
+          if (cmd === "status") {
+            const st = `STATUS state=${app.state} est=${app.est} fault=0x${app.fault.toString(16).padStart(2,"0")} vbus=${this.vbus.toFixed(2)}V temp=${Math.round(this.temp)}C iq=${this.iq.toFixed(2)}A pos=${this.thetaMech.toFixed(2)} vel=${this.omegaMech.toFixed(2)} err=${this.obsErrDeg.toFixed(2)}deg i2t=${Math.round(this.i2t)}% enc=OK ang=${((this.thetaMech%6.283+6.283)%6.283).toFixed(2)} raw=0x1A2B3C`;
+            const pr = `PARAMS id=${app.params.id} gr=${app.params.gr.toFixed(2)} rs=${app.params.rs.toFixed(3)} ls_uH=${app.params.ls_uH.toFixed(1)} psi=${app.params.psi.toFixed(5)} zero=(${app.params.zero.join(",")}) wdg=${app.wdgMs.toFixed(0)}ms can=${app.canMode}`;
+            parseStatusLine(st); parseStatusLine(pr);
+            logLine(st); logLine(pr);
+            return;
+          }
+          logLine(`OK (sim) ${line}`, "sys");
+        },
+        step(now) {
+          if (app.mode !== "sim") return;
+          if (!this.lastTs) this.lastTs = now;
+          const dt = Math.min(0.05, (now - this.lastTs) / 1000);
+          this.lastTs = now;
+
+          // Calibration progress
+          if (this.calKind) {
+            this.calTimer -= dt;
+            if (this.calKind === "rl") {
+              this.iq = 2.0 * Math.sin(now * 0.04);
+              this.id = 1.5;
+            } else if (this.calKind === "enc" || this.calKind === "flux") {
+              this.omegaMech = this.calKind === "enc" ? 6.0 : 28.0;
+              this.thetaMech += this.omegaMech * dt;
+              this.iq = 0.8 + 0.1 * Math.sin(now * 0.01);
+            }
+            if (this.calTimer <= 0) {
+              const finished = this.calKind;
+              this.calKind = null;
+              app.state = "idle";
+              if (finished === "offset") {
+                app.params.zero = [2047.6, 2048.2, 2047.9];
+                markCalDone(1);
+                logLine("CAL_OFFSET DONE: zero=(2047.6, 2048.2, 2047.9)", "sys");
+              } else if (finished === "rl") {
+                app.params.rs = 0.298; app.params.ls_uH = 148.6;
+                markCalDone(2);
+                logLine("CAL_RL DONE: Rs=0.298 Ω, Ls=148.6 µH (5010-260KV)", "sys");
+              } else if (finished === "enc") {
+                markCalDone(3);
+                logLine("CAL_ENC DONE: dir=+1, offset=1.842 rad, 128-pt LUT harmonic RMS 0.14°", "sys");
+              } else if (finished === "flux") {
+                app.params.psi = 0.00304;
+                markCalDone(4);
+                logLine("CAL_FLUX DONE: psi=0.00304 Wb (Kt=0.0319 N·m/A)", "sys");
+              }
+              updateCalReadout();
+              updateHud();
+            }
+          } else {
+            // Normal physics loop (5010-260KV: pp=7, Kt=0.0318, J=4.2e-5, B=2.2e-4)
+            const Kt = 0.0318, J = 4.2e-5, B = 2.5e-4;
+            let iqCmd = 0;
+            if (app.state === "torque") {
+              iqCmd = this.iqRef;
+            } else if (app.state === "vel") {
+              const errV = this.velTarget - this.omegaMech;
+              iqCmd = Math.max(-10, Math.min(10, 0.12 * errV));
+            } else if (app.state === "vf") {
+              this.vfTheta = (this.vfTheta + 2 * Math.PI * this.vfHz * dt) % (2 * Math.PI);
+              this.omegaMech += (((2 * Math.PI * this.vfHz / 7) - this.omegaMech) * Math.min(1, dt * 8));
+              iqCmd = this.vfAmp * 0.45;
+            } else if (app.state === "mit") {
+              const targetP = Math.sin(now * 0.0018) * 2.5;
+              const tau = 0.08 * (targetP - this.thetaMech) + 0.004 * (0 - this.omegaMech);
+              iqCmd = Math.max(-8, Math.min(8, tau / Kt));
+            }
+
+            // Current loop first-order + slight switching ripple
+            const alphaI = Math.min(1, dt * 35);
+            this.iq += (iqCmd - this.iq) * alphaI + (Math.random() - 0.5) * (app.state === "idle" ? 0.01 : 0.08);
+            this.id = (Math.random() - 0.5) * (app.state === "idle" ? 0.01 : 0.06);
+
+            // Mechanical dynamics
+            const torque = (app.state === "idle" || app.state === "fault") ? 0 : Kt * this.iq;
+            const load = B * this.omegaMech + Math.sign(this.omegaMech) * 0.0015;
+            this.omegaMech += ((torque - load) / J) * dt * 0.03; // scaled inertia for readable live plots
+            if (app.state === "idle" || app.state === "fault") this.omegaMech *= Math.max(0, 1 - dt * 2.5);
+            this.thetaMech += this.omegaMech * dt;
+
+            // Bus regen & thermal model
+            const regen = (this.iq * this.omegaMech < -5) ? Math.min(2.2, -this.iq * this.omegaMech * 0.015) : 0;
+            const targetBus = app.fault & 0x01 ? 31.4 : (24.0 + regen - Math.abs(this.iq) * 0.04);
+            this.vbus += (targetBus - this.vbus) * Math.min(1, dt * 8);
+            this.temp += ((28 + this.iq * this.iq * 0.45) - this.temp) * Math.min(1, dt * 0.4);
+            this.i2t = Math.max(0, Math.min(100, this.i2t + ((Math.abs(this.iq) > 6 ? 8 : -5) * dt)));
+            this.iqRef = (app.state === "idle" || app.state === "fault") ? 0 : iqCmd;
+          }
+
+          // Electrical angle & realistic observer tracking error
+          const twoPi = 2 * Math.PI;
+          const thetaEnc = ((this.thetaMech * 7) % twoPi + twoPi) % twoPi;
+          const speedAbs = Math.abs(this.omegaMech);
+          let errDeg = 0;
+          if (app.est !== "sens") {
+            const baseNoise = app.est.includes("flux") ? 0.8 : 1.9;
+            const lowSpdLag = speedAbs < 5 ? (6.5 - speedAbs) * 1.1 : (baseNoise * (15 / (speedAbs + 10)));
+            errDeg = lowSpdLag * Math.sin(now * 0.005) + (Math.random() - 0.5) * 0.45;
+          }
+          this.obsErrDeg = errDeg;
+          const thetaObs = ((thetaEnc + errDeg * Math.PI / 180) % twoPi + twoPi) % twoPi;
+
+          app.vbus = this.vbus; app.temp = Math.round(this.temp); app.iq = this.iq;
+          app.iqRef = this.iqRef; app.pos = this.thetaMech; app.vel = this.omegaMech;
+          app.errDeg = errDeg; app.i2t = Math.round(this.i2t);
+
+          if (app.vofaStreaming) {
+            this.accumSample += dt * Math.min(app.vofaHz, 240); // smooth browser frame pacing
+            const n = Math.max(1, Math.min(8, Math.floor(this.accumSample)));
+            this.accumSample -= n;
+            for (let k = 0; k < n; k++) {
+              pushScopeSample([this.iqRef, this.iq, this.id, thetaEnc, thetaObs, errDeg, this.omegaMech, this.vbus]);
+            }
+          }
+          updateHud();
+          this.rafId = requestAnimationFrame((t) => this.step(t));
+        }
+      };
+
+      // ============================================================
+      // 4. WEBSERIAL + JUSTFLOAT 36-BYTE STREAMING PARSER
+      // ============================================================
+      const textDecoder = new TextDecoder();
+      const textEncoder = new TextEncoder();
+      let asciiCarry = "";
+      let jfBuf = new Uint8Array(0);
+
+      function feedJustFloat(chunk) {
+        const merged = new Uint8Array(jfBuf.length + chunk.length);
+        merged.set(jfBuf);
+        merged.set(chunk, jfBuf.length);
+        let offset = 0;
+        const dv = new DataView(merged.buffer, merged.byteOffset, merged.byteLength);
+
+        while (offset + 36 <= merged.length) {
+          // Search for sync tail 00 00 80 7F
+          let tailIdx = -1;
+          for (let i = offset + 32; i + 4 <= merged.length; i++) {
+            if (merged[i] === 0x00 && merged[i+1] === 0x00 && merged[i+2] === 0x80 && merged[i+3] === 0x7F) {
+              tailIdx = i;
+              break;
+            }
+          }
+          if (tailIdx < 0) break;
+          const payloadStart = tailIdx - 32;
+          if (payloadStart >= offset) {
+            const vals = new Array(8);
+            for (let c = 0; c < 8; c++) vals[c] = dv.getFloat32(payloadStart + c * 4, true);
+            pushScopeSample(vals);
+            app.iqRef = vals[0]; app.iq = vals[1]; app.errDeg = vals[5];
+            app.vel = vals[6]; app.vbus = vals[7];
+          }
+          offset = tailIdx + 4;
+        }
+        const remain = merged.length - offset;
+        jfBuf = remain > 35 ? merged.slice(merged.length - 35) : merged.slice(offset);
+      }
+
+      function feedAscii(chunk) {
+        asciiCarry += textDecoder.decode(chunk, { stream: true });
+        const lines = asciiCarry.split(/\r?\n/);
+        asciiCarry = lines.pop() || "";
+        for (const ln of lines) {
+          const t = ln.trim();
+          if (!t) continue;
+          if (t.startsWith("STATUS ") || t.startsWith("PARAMS ")) {
+            parseStatusLine(t);
+          } else {
+            logLine(t, t.startsWith("ERR") ? "err" : "");
+          }
+        }
+      }
+
+      function parseStatusLine(line) {
+        if (line.startsWith("STATUS ")) {
+          const kv = Object.fromEntries(line.slice(7).trim().split(/\s+/).map(p => p.split("=")));
+          if (kv.state) app.state = kv.state;
+          if (kv.est) app.est = kv.est;
+          if (kv.fault) app.fault = parseInt(kv.fault, 16) || 0;
+          if (kv.vbus) app.vbus = parseFloat(kv.vbus);
+          if (kv.temp) app.temp = parseInt(kv.temp, 10);
+          if (kv.iq) app.iq = parseFloat(kv.iq);
+          if (kv.pos) app.pos = parseFloat(kv.pos);
+          if (kv.vel) app.vel = parseFloat(kv.vel);
+          if (kv.err) app.errDeg = parseFloat(kv.err);
+          if (kv.i2t) app.i2t = parseInt(kv.i2t, 10);
+          if (kv.enc) app.enc = kv.enc;
+          updateHud();
+        } else if (line.startsWith("PARAMS ")) {
+          const kv = Object.fromEntries(line.slice(7).trim().split(/\s+/).map(p => p.split("=")));
+          if (kv.id) app.params.id = parseInt(kv.id, 10);
+          if (kv.gr) app.params.gr = parseFloat(kv.gr);
+          if (kv.rs) app.params.rs = parseFloat(kv.rs);
+          if (kv.ls_uH) app.params.ls_uH = parseFloat(kv.ls_uH);
+          if (kv.psi) app.params.psi = parseFloat(kv.psi);
+          if (kv.wdg) app.wdgMs = parseFloat(kv.wdg);
+          if (kv.can) app.canMode = kv.can;
+          if (kv.zero) {
+            const z = kv.zero.replace(/[()]/g, "").split(",").map(Number);
+            if (z.length === 3) app.params.zero = z;
+          }
+          updateCalReadout();
+          updateHud();
+        }
+      }
+
+      async function connectSerial() {
+        if (!("serial" in navigator)) {
+          logLine("WebSerial API requires Chrome/Edge desktop over HTTPS or file://. Try Offline 5010 Demo!", "err");
+          return;
+        }
+        try {
+          stopAllModes();
+          app.port = await navigator.serial.requestPort();
+          await app.port.open({ baudRate: 921600, dataBits: 8, stopBits: 1, parity: "none" });
+          app.mode = "hw";
+          app.writer = app.port.writable.getWriter();
+          app.reader = app.port.readable.getReader();
+          app.readLoopActive = true;
+          setConnStatus("hw", "● Serial 921600");
+          logLine("Connected to Veltis 50 via WebSerial (921600 bps, 8N1)", "sys");
+          readSerialLoop();
+          await sendCmd("vofa off");
+          await sendCmd("status");
+          app.statusPollTimer = setInterval(() => {
+            if (app.mode === "hw" && !app.vofaStreaming) sendCmd("status", true);
+          }, 350);
+        } catch (err) {
+          logLine(`Serial connect failed: ${err.message || err}`, "err");
+          setConnStatus("off", "● Disconnected");
+        }
+      }
+
+      async function readSerialLoop() {
+        try {
+          while (app.readLoopActive && app.reader) {
+            const { value, done } = await app.reader.read();
+            if (done) break;
+            if (!value) continue;
+            if (app.vofaStreaming) feedJustFloat(value);
+            else feedAscii(value);
+          }
+        } catch (err) {
+          if (app.readLoopActive) logLine(`Serial RX error: ${err.message}`, "err");
+        } finally {
+          if (app.mode === "hw") await disconnectSerial();
+        }
+      }
+
+      async function disconnectSerial() {
+        app.readLoopActive = false;
+        clearInterval(app.statusPollTimer);
+        try { if (app.reader) { await app.reader.cancel(); app.reader.releaseLock(); } } catch (_) {}
+        try { if (app.writer) { app.writer.releaseLock(); } } catch (_) {}
+        try { if (app.port) { await app.port.close(); } } catch (_) {}
+        app.port = app.reader = app.writer = null;
+        app.mode = "off"; app.vofaStreaming = false;
+        setConnStatus("off", "● Disconnected");
+        syncStreamButton();
+      }
+
+      async function sendCmd(cmd, silent = false) {
+        const clean = cmd.trim();
+        if (!clean) return;
+        if (!silent) logLine(`> ${clean}`, "tx");
+        if (app.mode === "sim") {
+          sim.handleCmd(clean);
+          return;
+        }
+        if (app.mode === "hw" && app.writer) {
+          if (clean.startsWith("vofa on")) {
+            app.vofaStreaming = true;
+            jfBuf = new Uint8Array(0);
+            syncStreamButton();
+          } else if (clean === "vofa off") {
+            app.vofaStreaming = false;
+            syncStreamButton();
+          }
+          await app.writer.write(textEncoder.encode(clean + "\n"));
+          return;
+        }
+        logLine("Not connected — click Connect Serial or Offline 5010 Demo first.", "err");
+      }
+
+      function stopAllModes() {
+        if (app.mode === "hw") disconnectSerial();
+        if (sim.rafId) cancelAnimationFrame(sim.rafId);
+        sim.rafId = null;
+        app.mode = "off";
+        app.vofaStreaming = false;
+        document.getElementById("demoExtraBox").style.display = "none";
+        document.getElementById("btnDemo").setAttribute("aria-pressed", "false");
+        syncStreamButton();
+      }
+
+      function toggleDemoMode() {
+        if (app.mode === "sim") {
+          stopAllModes();
+          setConnStatus("off", "● Disconnected");
+          logLine("Offline Demo stopped.", "sys");
+          return;
+        }
+        stopAllModes();
+        app.mode = "sim";
+        app.fault = 0; app.state = "vel"; app.est = "shadow_flux";
+        sim.reset();
+        sim.velTarget = 24.0;
+        app.vofaStreaming = true;
+        app.vofaHz = 500;
+        document.getElementById("demoExtraBox").style.display = "block";
+        document.getElementById("btnDemo").setAttribute("aria-pressed", "true");
+        setConnStatus("sim", "⚡ Offline 5010 Demo");
+        syncStreamButton();
+        syncSlider("slVel", 24, "24.0 rad/s");
+        document.getElementById("valVel").textContent = "24.0 rad/s";
+        logLine("Offline 5010-260KV Physics Simulator active (24V bus, shadow_flux @ 24 rad/s).", "sys");
+        sim.lastTs = 0;
+        sim.rafId = requestAnimationFrame((t) => sim.step(t));
+      }
+
+      // ============================================================
+      // 5. HIGH-DPI 60FPS OSCILLOSCOPE RENDERER
+      // ============================================================
+      function pushScopeSample(vals) {
+        if (scopePaused) return;
+        for (let c = 0; c < 8; c++) scopeBuf[c][scopeWrite] = vals[c];
+        scopeWrite = (scopeWrite + 1) % SCOPE_CAP;
+        if (scopeCount < SCOPE_CAP) scopeCount++;
+        pktCounter++;
+      }
+
+      const canvas = document.getElementById("scopeCanvas");
+      const ctx = canvas.getContext("2d");
+
+      function renderScope(now) {
+        if (now - lastRateTs >= 500) {
+          const rate = Math.round((pktCounter * 1000) / (now - lastRateTs));
+          document.getElementById("scopeRate").textContent = `${rate} pkt/s`;
+          pktCounter = 0; lastRateTs = now;
+        }
+
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        const W = Math.max(200, Math.floor(rect.width));
+        const H = Math.max(180, Math.floor(rect.height));
+        if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+          canvas.width = W * dpr; canvas.height = H * dpr;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Background + grid
+        ctx.fillStyle = "#080e1c";
+        ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = "rgba(148,163,184,0.16)";
+        ctx.lineWidth = 1;
+        const padL = 48, padR = 14, padT = 16, padB = 24;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+
+        for (let i = 0; i <= 4; i++) {
+          const y = padT + (plotH * i) / 4;
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        }
+        for (let i = 0; i <= 6; i++) {
+          const x = padL + (plotW * i) / 6;
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke();
+        }
+
+        // Compute dynamic Y scale across enabled channels
+        const active = CHANNELS.filter(c => c.on);
+        let yMin = Infinity, yMax = -Infinity;
+        if (scopeCount > 1 && active.length > 0) {
+          for (const ch of active) {
+            const arr = scopeBuf[ch.idx];
+            for (let i = 0; i < scopeCount; i++) {
+              const v = arr[(scopeWrite - scopeCount + i + SCOPE_CAP) % SCOPE_CAP];
+              if (Number.isFinite(v)) {
+                if (v < yMin) yMin = v;
+                if (v > yMax) yMax = v;
+              }
+            }
+          }
+        }
+        if (!Number.isFinite(yMin) || !Number.isFinite(yMax)) { yMin = -5; yMax = 5; }
+        if (Math.abs(yMax - yMin) < 1.0) { const mid = (yMax + yMin) / 2; yMin = mid - 1.0; yMax = mid + 1.0; }
+        const margin = (yMax - yMin) * 0.12;
+        yMin -= margin; yMax += margin;
+
+        // Y-axis ticks
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "11px ui-monospace, Consolas, monospace";
+        ctx.textAlign = "right";
+        for (let i = 0; i <= 4; i++) {
+          const v = yMax - ((yMax - yMin) * i) / 4;
+          const y = padT + (plotH * i) / 4;
+          ctx.fillText(v.toFixed(1), padL - 6, y + 4);
+        }
+
+        // Zero reference line
+        if (yMin < 0 && yMax > 0) {
+          const y0 = padT + ((yMax - 0) / (yMax - yMin)) * plotH;
+          ctx.strokeStyle = "rgba(226,232,240,0.35)";
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(W - padR, y0); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Draw traces
+        if (scopeCount > 1) {
+          for (const ch of active) {
+            const arr = scopeBuf[ch.idx];
+            ctx.strokeStyle = ch.color;
+            ctx.lineWidth = 2;
+            ctx.setLineDash(ch.dash);
+            ctx.beginPath();
+            for (let i = 0; i < scopeCount; i++) {
+              const idx = (scopeWrite - scopeCount + i + SCOPE_CAP) % SCOPE_CAP;
+              const v = arr[idx];
+              const x = padL + (i / (SCOPE_CAP - 1)) * plotW;
+              const y = padT + ((yMax - v) / (yMax - yMin)) * plotH;
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+          ctx.setLineDash([]);
+        } else {
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = "13px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Click 'Offline 5010 Demo' or 'Connect Serial' + 'Stream' to view live 8-ch waveforms", padL + plotW / 2, padT + plotH / 2);
+        }
+
+        requestAnimationFrame(renderScope);
+      }
+
+      // ============================================================
+      // 6. UI HELPERS, DIALOGS, TABS, THEME TOGGLE
+      // ============================================================
+      function setConnStatus(status, label) {
+        const p = document.getElementById("connPill");
+        p.dataset.status = status;
+        p.textContent = label;
+        document.getElementById("btnConnect").textContent = status === "hw" ? "⏏ Disconnect" : "🔌 Connect Serial";
+      }
+
+      function syncStreamButton() {
+        const b = document.getElementById("btnStream");
+        b.textContent = app.vofaStreaming ? "⏹ Stop Stream" : "▶ Stream";
+      }
+
+      function formatFaults(mask) {
+        if (!mask) return "✓ NONE";
+        const names = FAULT_BITS.filter(([bit]) => (mask & bit) !== 0).map(([, n]) => n);
+        return "⚠ " + (names.join("|") || ("0x" + mask.toString(16).toUpperCase()));
+      }
+
+      function updateHud() {
+        document.getElementById("hudState").textContent = app.state.toUpperCase();
+        document.getElementById("hudEst").textContent = `est: ${app.est} · ${app.canMode}`;
+        document.getElementById("hudVbus").textContent = `${app.vbus.toFixed(2)} V`;
+        document.getElementById("hudIq").textContent = `${app.iq.toFixed(2)} A`;
+        document.getElementById("hudIqRef").textContent = `ref: ${app.iqRef.toFixed(2)} A · vel: ${app.vel.toFixed(1)} rad/s`;
+        document.getElementById("hudErr").textContent = `${app.errDeg >= 0 ? "+" : ""}${app.errDeg.toFixed(2)}°`;
+        document.getElementById("hudEnc").textContent = `MT6701: ${app.enc} · ${app.pos.toFixed(2)} rad`;
+        document.getElementById("hudTemp").textContent = `${app.temp} °C`;
+        document.getElementById("hudI2t").textContent = `Thermal I²t: ${app.i2t}%`;
+        document.getElementById("hudFault").textContent = formatFaults(app.fault);
+        document.getElementById("hudFaultHex").textContent = `mask: 0x${app.fault.toString(16).padStart(2,"0").toUpperCase()} · wdg: ${app.wdgMs}ms`;
+
+        const fc = document.getElementById("hudFaultCard");
+        fc.dataset.alert = app.fault ? "danger" : "ok";
+        document.getElementById("hudVbusCard").dataset.alert = (app.vbus > 28.0 || app.vbus < 10.5) ? "danger" : "";
+        document.getElementById("hudTempCard").dataset.alert = (app.temp > 75 || app.i2t > 80) ? "warn" : "";
+
+        document.querySelectorAll("#modeGroup button").forEach(btn => {
+          const match = btn.dataset.mode === app.state;
+          btn.classList.toggle("active", match);
+          btn.setAttribute("aria-pressed", String(match));
+        });
+        document.querySelectorAll("#estGroup button").forEach(btn => {
+          const match = btn.dataset.est === app.est;
+          btn.classList.toggle("active", match);
+          btn.setAttribute("aria-pressed", String(match));
+        });
+      }
+
+      function updateCalReadout() {
+        const p = app.params;
+        document.getElementById("calReadout").textContent =
+          `Rs=${p.rs.toFixed(3)} Ω · Ls=${p.ls_uH.toFixed(1)} µH · ψ=${(p.psi*1000).toFixed(3)} mWb · zero=(${p.zero.map(v=>v.toFixed(1)).join(",")})`;
+      }
+
+      function markCalDone(n) {
+        const el = document.getElementById("calStep" + n);
+        if (el) el.dataset.done = "true";
+      }
+
+      function logLine(text, cls = "") {
+        const box = document.getElementById("consoleLog");
+        const div = document.createElement("div");
+        if (cls) div.className = cls;
+        const ts = new Date().toTimeString().slice(0, 8);
+        div.textContent = `[${ts}] ${text}`;
+        box.appendChild(div);
+        while (box.childNodes.length > 160) box.removeChild(box.firstChild);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function syncSlider(id, val, displayText) {
+        const el = document.getElementById(id);
+        if (val !== undefined) el.value = val;
+        el.style.setProperty("--attr-min", el.min || 0);
+        el.style.setProperty("--attr-max", el.max || 100);
+        el.style.setProperty("--control-value", el.value);
+        if (displayText) el.setAttribute("aria-valuetext", displayText);
+      }
+
+      // Native <dialog> confirmation helper
+      const confirmDlg = document.getElementById("confirmDlg");
+      function askConfirm(title, body, confirmLabel = "Proceed") {
+        return new Promise((resolve) => {
+          document.getElementById("dlgTitle").textContent = title;
+          document.getElementById("dlgBody").textContent = body;
+          document.getElementById("dlgConfirmBtn").textContent = confirmLabel;
+          const onClose = () => {
+            const val = confirmDlg.returnValue;
+            confirmDlg.returnValue = "";
+            confirmDlg.removeEventListener("close", onClose);
+            resolve(val === "confirm");
+          };
+          confirmDlg.addEventListener("close", onClose);
+          confirmDlg.showModal();
+        });
+      }
+
+      // Build channel toggle chips
+      const chBar = document.getElementById("chBar");
+      CHANNELS.forEach(ch => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "ch-toggle";
+        b.setAttribute("aria-pressed", String(ch.on));
+        b.innerHTML = `<span class="ch-dot" style="background:${ch.color}"></span><span class="mono">${ch.label}</span>`;
+        b.addEventListener("click", () => {
+          ch.on = !ch.on;
+          b.setAttribute("aria-pressed", String(ch.on));
+        });
+        ch.btn = b;
+        chBar.appendChild(b);
+      });
+
+      function applyChannelPreset(name) {
+        const sets = { current: [0,1,2], shadow: [3,4,5], bus: [6,7,1] };
+        const pick = new Set(sets[name] || [0,1,5]);
+        CHANNELS.forEach(ch => {
+          ch.on = pick.has(ch.idx);
+          ch.btn.setAttribute("aria-pressed", String(ch.on));
+        });
+      }
+
+      // Theme toggle (two-state override reverting to system default per Modern Web Guidance)
+      const themeMeta = document.querySelector('meta[name="color-scheme"]');
+      document.getElementById("btnTheme").addEventListener("click", () => {
+        const sysDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const cur = themeMeta.content === "dark" ? "dark" : (themeMeta.content === "light" ? "light" : (sysDark ? "dark" : "light"));
+        const target = cur === "dark" ? "light" : "dark";
+        const matchesSys = (target === "dark") === sysDark;
+        try {
+          if (matchesSys) { localStorage.removeItem("veltis-color-scheme"); themeMeta.content = "light dark"; }
+          else { localStorage.setItem("veltis-color-scheme", target); themeMeta.content = target; }
+        } catch (_) {
+          themeMeta.content = target;
+        }
+      });
+
+      // Tabs
+      const tabBtns = document.querySelectorAll('[role="tab"]');
+      tabBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          tabBtns.forEach(b => {
+            const on = b === btn;
+            b.setAttribute("aria-selected", String(on));
+            document.getElementById(b.getAttribute("aria-controls")).hidden = !on;
+          });
+        });
+      });
+
+      // Bindings
+      document.getElementById("btnConnect").addEventListener("click", () => {
+        if (app.mode === "hw") disconnectSerial();
+        else connectSerial();
+      });
+      document.getElementById("btnDemo").addEventListener("click", toggleDemoMode);
+      document.getElementById("btnEstop").addEventListener("click", () => sendCmd("s"));
+      document.getElementById("btnZero").addEventListener("click", () => sendCmd("zero"));
+      document.getElementById("btnClearFault").addEventListener("click", () => sendCmd("clear"));
+
+      // Keyboard E-STOP (Space when not typing in input/textarea)
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space" && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName) && !confirmDlg.open) {
+          e.preventDefault();
+          sendCmd("s");
+        }
+      });
+
+      document.querySelectorAll("#modeGroup button").forEach(b => {
+        b.addEventListener("click", () => sendCmd(`mode ${b.dataset.mode}`));
+      });
+      document.querySelectorAll("#estGroup button").forEach(b => {
+        b.addEventListener("click", () => sendCmd(`est ${b.dataset.est}`));
+      });
+
+      // Sliders
+      const slIq = document.getElementById("slIq");
+      slIq.addEventListener("input", () => {
+        const v = Number(slIq.value);
+        document.getElementById("valIq").textContent = `${v.toFixed(2)} A`;
+        syncSlider("slIq", undefined, `${v.toFixed(2)} amps`);
+        if (app.mode !== "off") sendCmd(`set iq ${v.toFixed(2)}`, true);
+      });
+      const slVel = document.getElementById("slVel");
+      slVel.addEventListener("input", () => {
+        const v = Number(slVel.value);
+        document.getElementById("valVel").textContent = `${v.toFixed(1)} rad/s`;
+        syncSlider("slVel", undefined, `${v.toFixed(1)} radians per second`);
+        if (app.mode !== "off") sendCmd(`set vel ${v.toFixed(1)}`, true);
+      });
+      const slVfV = document.getElementById("slVfV");
+      slVfV.addEventListener("input", () => {
+        document.getElementById("valVfV").textContent = `${Number(slVfV.value).toFixed(1)} V`;
+        syncSlider("slVfV");
+      });
+      const slVfHz = document.getElementById("slVfHz");
+      slVfHz.addEventListener("input", () => {
+        document.getElementById("valVfHz").textContent = `${slVfHz.value} Hz`;
+        syncSlider("slVfHz");
+      });
+      document.getElementById("btnApplyVf").addEventListener("click", () => {
+        sendCmd(`set vf ${Number(slVfV.value).toFixed(2)} ${Number(slVfHz.value).toFixed(1)}`);
+      });
+
+      // Demo quick buttons
+      document.getElementById("btnDemoStepVel").addEventListener("click", () => {
+        sendCmd("mode vel"); sendCmd("set vel 30.0");
+        syncSlider("slVel", 30, "30.0 rad/s");
+        document.getElementById("valVel").textContent = "30.0 rad/s";
+      });
+      document.getElementById("btnDemoShadow").addEventListener("click", () => {
+        sendCmd("est shadow_flux");
+        applyChannelPreset("shadow");
+      });
+      document.getElementById("btnDemoFault").addEventListener("click", () => {
+        app.fault = 0x01; app.state = "fault"; sim.vbus = 31.4;
+        logLine("FAULT LATCHED: 0x01 OVP (Vbus=31.4V > 30.0V) — PWM disabled!", "err");
+        updateHud();
+      });
+
+      // Calibration buttons (require modal confirm for rotor-spinning steps)
+      document.querySelectorAll("[data-cal]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const kind = btn.dataset.cal;
+          if (kind === "enc" || kind === "flux") {
+            const ok = await askConfirm(
+              `Start Motor-Spinning Calibration (cal ${kind})?`,
+              "The rotor will spin automatically during encoder LUT / flux linkage identification. Confirm the shaft is unloaded and hands are clear.",
+              `Run cal ${kind}`
+            );
+            if (!ok) return;
+          }
+          sendCmd(`cal ${kind}`);
+        });
+      });
+
+      document.getElementById("btnSaveFlash").addEventListener("click", async () => {
+        const ok = await askConfirm(
+          "Commit Parameters to STM32 Flash Page 63?",
+          "This writes calibrated R_s, L_s, flux linkage, ADC offsets, and the 128-point MT6701 LUT to non-volatile Flash (requires IDLE state).",
+          "Write Flash"
+        );
+        if (ok) sendCmd("save");
+      });
+
+      // Push Tuning
+      document.getElementById("btnPushTune").addEventListener("click", async () => {
+        const cmds = [
+          `set ibw ${document.getElementById("inIbw").value}`,
+          `set imax ${document.getElementById("inImax").value}`,
+          `set velpid ${document.getElementById("inVelKp").value} ${document.getElementById("inVelKi").value}`,
+          `set obsbw ${document.getElementById("inObsBw").value}`,
+          `set pllbw ${document.getElementById("inPllBw").value}`,
+          `set gamma ${document.getElementById("inGamma").value}`,
+          `set gear ${document.getElementById("inGear").value}`,
+          `set id ${document.getElementById("inNodeId").value}`,
+          `set can ${document.getElementById("inCanMode").value}`
+        ];
+        for (const c of cmds) await sendCmd(c);
+      });
+
+      // Oscilloscope controls
+      document.getElementById("btnStream").addEventListener("click", () => {
+        const hz = document.getElementById("selVofaHz").value;
+        sendCmd(app.vofaStreaming ? "vofa off" : `vofa on ${hz}`);
+      });
+      document.getElementById("btnPause").addEventListener("click", (e) => {
+        scopePaused = !scopePaused;
+        e.currentTarget.textContent = scopePaused ? "▶ Resume" : "⏸ Pause";
+      });
+      document.querySelectorAll("[data-preset]").forEach(b => {
+        b.addEventListener("click", () => applyChannelPreset(b.dataset.preset));
+      });
+      document.getElementById("btnExportCsv").addEventListener("click", () => {
+        const rows = [CHANNELS.map(c => c.key).join(",")];
+        for (let i = 0; i < scopeCount; i++) {
+          const idx = (scopeWrite - scopeCount + i + SCOPE_CAP) % SCOPE_CAP;
+          rows.push(CHANNELS.map(c => scopeBuf[c.idx][idx].toFixed(5)).join(","));
+        }
+        const blob = new Blob([rows.join("\n")], { type: "text/csv" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `veltis50_scope_${Date.now()}.csv`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      // CLI Console
+      document.getElementById("cliForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("cliInput");
+        if (inp.value.trim()) { sendCmd(inp.value); inp.value = ""; }
+      });
+      document.querySelectorAll("[data-qcmd]").forEach(b => {
+        b.addEventListener("click", () => sendCmd(b.dataset.qcmd));
+      });
+      document.getElementById("btnClearLog").addEventListener("click", () => {
+        document.getElementById("consoleLog").innerHTML = "";
+      });
+
+      // SDK Tabs
+      const sdkBox = document.getElementById("sdkCodeBox");
+      sdkBox.textContent = SDK_SNIPPETS.can;
+      document.querySelectorAll("[data-sdk]").forEach(b => {
+        b.addEventListener("click", () => {
+          document.querySelectorAll("[data-sdk]").forEach(x => {
+            const on = x === b;
+            x.classList.toggle("active", on);
+            x.setAttribute("aria-pressed", String(on));
+          });
+          sdkBox.textContent = SDK_SNIPPETS[b.dataset.sdk];
+        });
+      });
+      document.getElementById("btnCopySdk").addEventListener("click", async (e) => {
+        try {
+          await navigator.clipboard.writeText(sdkBox.textContent);
+          const btn = e.currentTarget;
+          btn.textContent = "✓ Copied!";
+          setTimeout(() => { btn.textContent = "📋 Copy Snippet"; }, 1400);
+        } catch (_) {
+          logLine("Clipboard permission denied — select & copy manually.", "err");
+        }
+      });
+
+      // Init sliders & start scope animation loop
+      ["slIq","slVel","slVfV","slVfHz"].forEach(id => syncSlider(id));
+      updateCalReadout();
+      updateHud();
+      logLine("Veltis 50 WebSerial Workbench ready. Click 'Offline 5010 Demo' to test live waveforms without hardware.", "sys");
+      requestAnimationFrame(renderScope);
+    })();
+  </script>
+</body>
+</html>
